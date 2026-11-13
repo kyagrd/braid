@@ -1,2 +1,2 @@
-# TC2026
-계산이론 @ HNU CE (2026년 2학기)
+# braid
+Typst literate programming framework
