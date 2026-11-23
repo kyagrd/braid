@@ -14,8 +14,8 @@
 #import "@preview/xarrow:0.4.0": xarrow
 
 // ==================== 한글 폰트 설정 ====================
-#let font-serif = "Noto Serif CJK KR"
-#let font-sans = "Noto Sans CJK KR"
+#let font-serif = "Noto Serif" // CJK KR"
+#let font-sans = "Noto Sans" // CJK KR"
 #let font-mono = "DejaVu Sans Mono"
 
 #let sc(body) = text(
@@ -62,32 +62,227 @@
 
 #(braid.init)()
 
-
 #set page(paper: "a4", flipped: false, margin: (x: 1.5cm, y: 1.2cm))
-#set text(font: font-serif, size: 18pt, lang: "ko", region: "KR")
+#set text(font: font-serif, size: 18pt) //, lang: "ko", region: "KR")
 #show raw: set text(font: font-mono, size: 14pt, ligatures: false)
 
 #show: ilm.with(
   title: [
-    #text(size: 24pt)[Theory of Computation @ HNU CE (2026년 2학기)]
+    #text(size: 24pt)[Braid: A Literate Programming Framework in Typst]
   ],
   authors: "kya",
   date-format: "[year]-[month]-[day]",
   date: datetime.today(),
-  abstract: none,
+  abstract: [
+    TODO
+  ],
   // table-of-contents: none,
   raw-text: (font: font-mono, size: 10.5pt, ligatures: false),
   chapter-pagebreak: false,
 )
 
 #set page(paper: "a4", flipped: false, margin: (x: 1.5cm, y: 1.2cm))
-#set text(font: font-serif, size: 12pt, lang: "ko", region: "KR")
+#set text(font: font-serif, size: 12pt) //, lang: "ko", region: "KR")
 #show raw: set text(font: font-mono, size: 10.5pt, ligatures: false)
 
-= Section 1
+= Introduction <sec-intro>
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+#emph[Literate programming] (LP) is a style of programming that allows
+interweaving of source code and related text. A program script written
+in this style is called a literate program. A literate program script
+serves the dual purpose of explanatory documentation and program source code.
+What is now commonly referred to as "literate programming" encompasses
+two distinct traditions:
+#emph[classic LP tools] for software development and
+#emph[computational notebooks] for exploratory interactive execution.
+
+Classic LP tools (@sec-bg-classic) support the extraction of ordinary
+(non-literate) source codes from the code chunks in literate programs, but
+execution of the extracted codes remains a separate concern. The execution
+can be handled separately by conventional programming language systems (e.g.,
+compilers, interpreters, or runtime environments) for software development.
+As such, classic LP tools do not typically provide capabilities for
+executing extracted code or weaving execution results back
+into the document generation process.
+
+Computational notebooks (@sec-bg-notebooks) facilitates interactive exploration
+by rendering execution results alongside the code cells within the document
+(i.e., notebook) itself. Unlike classic LP tools, which generate documents
+from LP scripts, the interactive document itself is both the medium for
+writing code and the (non-conventional) environment for executing the code.
+Systems for computational notebooks may provide such interactive
+execution environments for programming languages without REPL (or top-level,
+interactive mode, language shell) support in their conventional execution
+environments. They may also provide alternative execution environments for
+languages already equipped with conventional REPLs, with some
+additional features better suited for interactive exploration.
+
+Our goal is to develop a literate programming (LP) framework that
+combines the benefits of both classic LP tools and computational notebooks.
+Motivation behind this goal is to have a framework for authoring
+literate program scripts that primarily targets print-quality formats (e.g., PDF)
+for document generation and also provides user experience of
+interactive exploration akin to computational notebooks.
+
+One possible approach to achieve this goal is to provide
+mechanisms for
+#set enum(numbering: "(1)")
++ extracting code chunks into multiple separate source files,
++ executing code transparently, as they would
+  in conventional REPL sessions or compiled binary executions,
++ feeding the execution results back into the generated document, and
++ fast document generation, exploiting incremental compilation of Typst.
+Items (1) and (2) from above are characteristic of classic LP tools,
+focusing on code extraction and execution, while items (3) and (4) are
+more aligned with the interactive nature of computational notebooks.
+Regarding item (4), fast document generation could give interactive
+notebook-like impression when the updated results, triggered by
+small changes to the code, are rendered with little delay.
+
+Braid is a literate programming (LP, afterwards) framework in Typst
+with the following features:
+#set enum(numbering: "(1)")
++ transparent use of existing REPL or compilers for code execution,
++ adaptable to different programming languages and environments,
++ seamless integration within Typst with small preprocessing overhead.
++ capability to "tangle" multiple code chunks into multiple source files, and
++ capability to "weave" code chunks, text, and their execution results
+  into a coherent document.
+
+Feature (1) means that Braid does not aim to provide a framework
+(e.g. Jupyter) that could assist in developing REPLs
+(or, entry-point wrappers)
+for language systems without them.
+For those language systems already equipped with REPLs,
+Braid will run the code chunks as is and
+utilize their standard output and error streams exactly
+as they would normally appear in standard REPL sessions.
+Braid can also host language systems without REPLs, but with
+limited capabilities such as compiling individual modules
+and executing modules with proper entry points.
+
+Feature (2) is, in fact, a consequence of Feature (1). Braid can leverage 
+any programming language system installed in the given environment
+because Braid can utilize the redirected standard output and error streams
+from the language system's execution.
+
+Feature (3) is about fast document generation and graceful degrading
+when some code chunks fail or produce errors. 
+Because Braid implements the core LP capabilities, "tangle" and "weave",
+natively within Typst, there is minimal reliance on external tools.
+Some LP tools need several stages of conversion process, often involving
+external tools at certain stages (e.g., Pandoc is involved in Quarto), from the LP script to a fully typeset document.
+
+ Tangling is handed by the Typst queries,
+with some help of simple JSON utilities, to organize and extract
+code chunks from Typst scripts into non-literate source files.
+Weaving is fully integrated within Typst because Typst is a fully-featured typesetting system.
+
+
+// Lightweight toolchain of minimal dependencies
+// Some early LP tools have 
+// org-babel
+// 
+// 
+// interactive computational notebooks.
+
+
+// Unlike thin-layered compatibility shim packages for Typst,
+// which handles "weave" natively but delegates "tangle" to
+// external processes, Braid can extract non-literate source files directly from Typst scripts via Typst queries.
+// 
+
+
+
+
+
+= Background <sec-bg>
+
+== Classic LP tools <sec-bg-classic>
+The two key concepts in classic LP are "tangle" and "weave".
+Tangling refers to the process of reorganizing and extracting code chunks
+from a LP script into source files.
+Weaving refers to the process of combining code chunks and text
+from the literate program script into a coherent document.
+The belief behind LP is that the programmer's intent is better conveyed
+when the text conveying the programmer's intent leads a chunk of code
+implementing that intent. Therefore, it was important for
+classic LP tools to support sophisticated tangling features
+such as handling out-of-order code chunks. Such tangling features
+enable programmers to write LP scripts in the order that effectively conveys their intent, even when it may conflict with the order
+for the source code required by the programming language syntax.
+
+WEB@knuth-1984-literate, CWEB@knuth-levy-1993-cweb, and NOWEB@ramsey-1994-noweb
+are some of the most influential classic LP tools.
+WEB and CWEB pioneered and shaped literate programming in the 1980s.
+WEB, the first LP tool, has been powering the development of TeX.
+It supports flexible code organization allowing out-of-order
+code chunks to be tangled into a single Pascal source file.
+CWEB, a reimplementation of WEB for C instead of Pascal, helped develop
+several TeX utilities. It has additional capability to tangle code chunks
+into multiple C source files.
+NOWEB is a language-agnostic LP tool that allows tangling code chunks for
+any programming language. It is simpler than its two predecessors
+in both aspects of "tangle" and "weave". It avoids language specific
+tangling features by design, and it delegates much of the weaving
+responsibilities to typesetting/rendering systems (e.g. LaTeX, HTML, etc.).
+
+== Computational notebooks <sec-bg-notebooks>
+
+Computational notebooks represent a different paradigm from
+classic LP tools, emphasizing interactive exploration and
+instance feedback of execution results.
+Unlike classic LP tools which separate code extraction (tangling)
+from execution, notebooks integrate execution directly into
+the authoring environment, allowing programmers to execute
+code cells and immediately view their results within the document.
+This tight feedback loop has made computational notebooks
+particularly valuable for data analysis, scientific computing,
+and educational purposes.
+
+The computational notebook ecosystem includes systems such as
+Jupyter@jupyter-2016 and IPython@perez-granger-2007-ipython, as well as
+publishing tools such as Quarto@quarto-documentation.
+Jupyter provides a language-agnostic kernel architecture that supports not only Python
+but also dozens of other programming languages through various kernel implementations.
+IPython pioneered the interactive shell experience with features like tab completion,
+inline help, and magic commands that enhance the interactive development workflow.
+Quarto supports executable documents that combine narrative text, code, and
+computational results. It can render Markdown documents and Jupyter notebooks
+using execution engines such as Jupyter and Knitr, and produce output formats
+including HTML and PDF.
+These systems demonstrate how computational notebooks have become essential tools
+for exploratory data analysis and scientific research.
+
+A key characteristic of computational notebooks is their focus on REPL-based
+(read-eval-print loop) execution environments. The interactive nature of REPLs
+enables immediate feedback and encourages an exploratory coding style where
+programmers refine their approach iteratively. Computational notebooks preserve
+this interaction history by storing both input cells and their corresponding outputs,
+creating a runnable record of the exploration process. This ability to replay and
+modify previous computations makes notebooks excellent for documenting scientific
+discoveries and educational narratives where the thought process and intermediate
+results are as important as the final outcome.
+
+However, notebooks also present certain limitations compared to traditional
+software development practices. The stateful nature of notebook execution
+can lead to subtle bugs when cells are executed out of order, and
+the dependency tracking between cells is implicit rather than explicit.
+Large-scale software projects often struggle with notebook-based development
+because notebooks are optimized for interactive exploration rather than
+modular code organization and testing. Additionally, notebooks generate self-contained
+documents that make version control and collaborative development more challenging
+compared to plain-text source files used in classic LP and conventional software development.
+
+https://share.google/aimode/LXBQ5FUei51MajhfK 여러 LP시스템들에 대한 비교
 
 = Section 2
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
+
+= References <sec-refs>
+
+#set bibliography(style: "ieee", title: [References])
+
+#bibliography("references.bib")
+
