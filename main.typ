@@ -280,14 +280,12 @@ https://share.google/aimode/LXBQ5FUei51MajhfK 여러 LP시스템들에 대한 �
 = Section 2
 
 #code[```ghci
-print $ concat [[1,2,3],[4,5,6],[7,8,9,10]] -- fix
-print $ concat [[1,2,3],[4,5,6],[7,8,9,10]] -- fix
+print $ concat [[1,2,3],[4,5,6],[7,8,9,10]]
 ```]
 
 
 #code[```ghci
-print $ concat [[1,2,3],[4,5,6],[7,8,9,10]] -- fix
-print $ concat [[1,2,3],[4,5,6],[7,8,9,10]] -- fix
+print $ [1,2,3] + [4,5,6]
 ```]
 
 #code(file:"hello.ghci")[```ghci
@@ -306,6 +304,5 @@ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam
 #set bibliography(style: "ieee", title: [References])
 
 #bibliography("references.bib")
-
 
 
