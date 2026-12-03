@@ -137,7 +137,7 @@ focusing on code extraction and execution, while items (3) and (4) are
 more aligned with the interactive nature of computational notebooks.
 Regarding item (4), fast document generation could give interactive
 notebook-like impression when the updated results, triggered by
-small changes to the code, are rendered with little delay.
+small changes to the code, are refreshed with minimal delay.
 
 Braid is a literate programming (LP, afterwards) framework in Typst
 with the following features:
@@ -276,7 +276,28 @@ compared to plain-text source files used in classic LP and conventional software
 
 https://share.google/aimode/LXBQ5FUei51MajhfK 여러 LP시스템들에 대한 비교
 
+
 = Section 2
+
+#code[```ghci
+print $ concat [[1,2,3],[4,5,6],[7,8,9,10]] -- fix
+print $ concat [[1,2,3],[4,5,6],[7,8,9,10]] -- fix
+```]
+
+
+#code[```ghci
+print $ concat [[1,2,3],[4,5,6],[7,8,9,10]] -- fix
+print $ concat [[1,2,3],[4,5,6],[7,8,9,10]] -- fix
+```]
+
+#code(file:"hello.ghci")[```ghci
+print "hello, world"
+```]
+
+
+
+
+= Section 3
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
 
@@ -285,4 +306,6 @@ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam
 #set bibliography(style: "ieee", title: [References])
 
 #bibliography("references.bib")
+
+
 
