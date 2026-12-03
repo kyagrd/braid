@@ -33,7 +33,7 @@
 
   let make-define-lines() = (
     "define typst_codefile",
-    "\ttypst eval \"query(<meta:code-file>).filter(it => it.value.file == \\\"$(1)\\\")\" --in $(TYPFILE) | jq -r '.[].value.code' > \"$(1)\"",
+    "\ttypst eval \"query(<meta:code-file>).filter(it => it.value.file == \\\"$(1)\\\")\" --in $(TYPFILE) | jq --binary -r '.[].value.code' > \"$(1)\"",
     "endef",
     "",
     "define split_snippet_output",

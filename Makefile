@@ -42,8 +42,8 @@ update-files-json:
 			rel=$$(basename "$$file"); \
 			size=$$(stat -c '%s' "$$file"); \
 			mtime=$$(stat -c '%y' "$$file"); \
-			sha256=$$(sha256sum "$$file" | cut -d' ' -f1); \
-			jq -n --arg file "$$rel" --arg modified_at "$$mtime" --arg sha256 "$$sha256" --argjson size "$$size" --rawfile content "$$file" '{file: $$file, size: $$size, modified_at: $$modified_at, content: $$content, sha256: $$sha256}'; \
+			sha256=$$(tr -d '\r' < "$$file" | sha256sum | cut -d' ' -f1); \
+			jq -n --arg file "$$rel" --arg modified_at "$$mtime" --arg sha256 "$$sha256" --argjson size "$$size" --rawfile content "$$file" '{file: $$file, size: $$size, modified_at: $$modified_at, content: ($$content | gsub("\r\n"; "\n")), sha256: $$sha256}'; \
 		done | jq -s . > files.json; \
 	else \
 		echo '[]' > files.json; \
