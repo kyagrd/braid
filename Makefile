@@ -9,7 +9,7 @@ TYPST_COMPILE = \
 	typst compile $(TYPFILE) && \
 	echo "" >> main.typ && \
 	sleep 0.1 && \
-	sed -i '$d' main.typ
+	sed -i '$$d' main.typ
 
 all: build 
 

@@ -285,7 +285,7 @@ print $ concat [[1,2,3],[4,5,6],[7,8,9,10]]
 
 
 #code[```ghci
-print $ [1,2,3] + [4,5,6]
+print $ [1,2,3] ++ [4,5,6]
 ```]
 
 #code(file:"hello.ghci")[```ghci
