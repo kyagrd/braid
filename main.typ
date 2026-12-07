@@ -7,35 +7,35 @@
 // modified few lines from above with same highlighting (no actual syntax modification)
 #set raw(syntaxes: "Prolog.sublime-syntax")
 
-#import "@preview/presio:0.1.0": *
-#import "@preview/ilm:2.1.1": *
-#import "@preview/finite:0.5.1": automaton
-#import "@preview/diagraph:0.3.7": raw-render
+#import "@preview/elsearticle:3.1.0": *
+// #import "@preview/presio:0.1.0": *
+// #import "@preview/finite:0.5.1": automaton
+// #import "@preview/diagraph:0.3.7": raw-render
 #import "@preview/xarrow:0.4.0": xarrow
 
-// ==================== 한글 폰트 설정 ====================
-#let font-serif = "Noto Serif" // CJK KR"
-#let font-sans = "Noto Sans" // CJK KR"
-#let font-mono = "DejaVu Sans Mono"
+#let font-math = "Libertinus Math" // "Noto Serif"
+#let font-serif = "Libertinus Serif" // "Noto Serif"
+#let font-sans = "Libertinus Sans" // CJK KR"
+#let font-mono = "JetBrains Mono" // "DejaVu Sans Mono"
 
-#let sc(body) = text(
-  font: "Libertinus Serif",
-  features: ("smcp",)
-)[#body]
+// #let sc(body) = text(
+//   font: "Libertinus Serif",
+//   features: ("smcp",)
+// )[#body]
 
 #let uline(w) = box(baseline: 0pt)[#line(length: w, stroke: 0.7pt)]
 
 
-#let mathit(word) = text(font: "New Computer Modern", style: "italic")[#word]
-#let mathtt(word) = text(font: font-mono, size: 0.85em)[#word]
-#let mathrm(word) = text(font: font-serif, size: 0.85em)[#word]
+// #let mathit(word) = text(font: "New Computer Modern", style: "italic")[#word]
+// #let mathtt(word) = text(font: font-mono, size: 0.85em)[#word]
+// #let mathrm(word) = text(font: font-serif, size: 0.85em)[#word]
 // #set heading(numbering: "1.", depth: 3) // 이건 ilm 없을 때
-#show heading: set text(font: font-serif)
+// #show heading: set text(font: font-serif)
 
 // 한국어 section numbering style
-#show heading: set heading(supplement: [§#h(-0.3em)]) // -공백 간격 조절
-#show figure.where(kind: image): set figure(supplement: [그림])
-#show figure.where(kind: table): set figure(supplement: [표])
+// #show heading: set heading(supplement: [§#h(-0.3em)]) // -공백 간격 조절
+// #show figure.where(kind: image): set figure(supplement: [그림])
+// #show figure.where(kind: table): set figure(supplement: [표])
 
 
 #import "braid/lib.typ": setup
@@ -62,28 +62,51 @@
 
 #(braid.init)()
 
-#set page(paper: "a4", flipped: false, margin: (x: 1.5cm, y: 1.2cm))
-#set text(font: font-serif, size: 18pt) //, lang: "ko", region: "KR")
-#show raw: set text(font: font-mono, size: 14pt, ligatures: false)
-
-#show: ilm.with(
+#show: elsearticle.with(
   title: [
-    #text(size: 24pt)[Braid: A Literate Programming Framework in Typst]
+    Braid: A Literate Programming Framework in Typst
   ],
-  authors: "kya",
-  date-format: "[year]-[month]-[day]",
-  date: datetime.today(),
+  authors: (
+    (
+      name: "Ahn, Ki Yung",
+      affiliation: "Hannam University",
+      corr: "kya@hnu.kr",
+      id: "hnu",
+    ),
+  ),
   abstract: [
-    TODO
+    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
   ],
-  // table-of-contents: none,
-  raw-text: (font: font-mono, size: 10.5pt, ligatures: false),
-  chapter-pagebreak: false,
+  keywords: ("Literate Programming", "Typst"),
+  format: "3p", // "preprint",
+  numcol: 1,
 )
+#set text(font: font-serif, lang: "en") // lang: "ko", region: "KR")
+#show math.equation: set text(font: font-math)
+#show raw: set text(font: font-mono, size: 9.5pt, ligatures: false)
 
-#set page(paper: "a4", flipped: false, margin: (x: 1.5cm, y: 1.2cm))
-#set text(font: font-serif, size: 12pt) //, lang: "ko", region: "KR")
-#show raw: set text(font: font-mono, size: 10.5pt, ligatures: false)
+#show ref: it => {
+  let el = it.element
+  if el == none { return it }
+
+  if el.func() == heading {
+    [#sym.section#it]
+  } else if el.kind == "table" {
+    [Table #it]
+  } else if el.kind == "image" {
+    [Figure #it]
+  } else {
+    it
+  }
+}
+// #set page(paper: "a4", flipped: false, margin: (x: 1.5cm, y: 1.2cm))
+// #set text(font: font-serif, size: 18pt, lang: "en") // lang: "ko", region: "KR")
 
 = Introduction <sec-intro>
 
@@ -103,9 +126,12 @@ can be handled separately by conventional programming language systems (e.g.,
 compilers, interpreters, or runtime environments) for software development.
 As such, classic LP tools do not typically provide capabilities for
 executing extracted code or weaving execution results back
-into the document generation process.
+into the document generation process. Classic LP tools were designed
+to produce print-quality documents and to extract source code for
+building software in a conventional development workflow,
+from the single source of truth.
 
-Computational notebooks (@sec-bg-notebooks) facilitates interactive exploration
+Computational notebooks (@sec-bg-notebooks) facilitate interactive exploration
 by rendering execution results alongside the code cells within the document
 (i.e., notebook) itself. Unlike classic LP tools, which generate documents
 from LP scripts, the interactive document itself is both the medium for
@@ -114,30 +140,53 @@ Systems for computational notebooks may provide such interactive
 execution environments for programming languages without REPL (or top-level,
 interactive mode, language shell) support in their conventional execution
 environments. They may also provide alternative execution environments for
-languages already equipped with conventional REPLs, with some
-additional features better suited for interactive exploration.
+languages already equipped with conventional REPLs, with some additional
+features better suited for interactive exploration. They are not designed for
+developing modules for conventional software development, but for using
+already developed modules to demonstrate results or to explore problems.
+Print-quality layout is not the primary focus of computational notebooks either.
+Support for print-quality layout is typically an afterthought process of
+converting the original interactive format into a typesetting format (e.g., LaTeX).
+
+#figure(
+  [
+  #table(
+    columns: (1fr, .6fr, .6fr, .5fr),
+    align: (left, left, left, left),
+    [ ],
+    [Classic LP], [Notebooks], [braid],
+    [transparent code execution],
+    [#sym.checkmark.heavy], [#sym.crossmark.heavy], [#sym.crossmark.heavy],
+    [primary print-quality layout],
+    [#sym.checkmark.heavy (slow)], [#sym.crossmark.heavy (slow)], [#sym.checkmark (fast)],
+    [execution result feedback], [-], [#sym.checkmark], [#sym.checkmark],
+    [interactive exploration], [-], [#sym.checkmark], [#sym.checkmark\*],
+  )
+  #v(-.5em)
+  #align(right)[\* via very fast document generation]
+  #v(.5em)
+  ],
+  caption: [Comparison of literate programming frameworks.],
+  kind: table,
+  placement: auto,
+)<tbl-compareLP>
 
 Our goal is to develop a literate programming (LP) framework that
-combines the benefits of both classic LP tools and computational notebooks.
-Motivation behind this goal is to have a framework for authoring
-literate program scripts that primarily targets print-quality formats (e.g., PDF)
-for document generation and also provides user experience of
-interactive exploration akin to computational notebooks.
+combines the benefits of both classic LP tools and computational notebooks,
+as summarized in Table @tbl-compareLP.
+More specifically, our framework "braid" aims to provide:
+#[ #set enum(numbering: "(1)")
+ + transparent handling of code execution using standard language tools,
+ + primary support for authoring print-quality document format (e.g., PDF), 
+ + feeding back execution results into the generated document, and
+ + user experience of interactive exploration akin to computational notebooks.
+] #v(-2em)\
+Braid naturally provides (1) and (2) from above, because it is essentially
+a classic LP framework with additional features for (3).
+Braid aims to provide (4) as a combined experience of (3) along with
+fast document generation, exploiting incremental compilation of Typst
+@haug-2022-incremental @voynov-2026-typst.
 
-One possible approach to achieve this goal is to provide
-mechanisms for
-#set enum(numbering: "(1)")
-+ extracting code chunks into multiple separate source files,
-+ executing code transparently, as they would
-  in conventional REPL sessions or compiled binary executions,
-+ feeding the execution results back into the generated document, and
-+ fast document generation, exploiting incremental compilation of Typst.
-Items (1) and (2) from above are characteristic of classic LP tools,
-focusing on code extraction and execution, while items (3) and (4) are
-more aligned with the interactive nature of computational notebooks.
-Regarding item (4), fast document generation could give interactive
-notebook-like impression when the updated results, triggered by
-small changes to the code, are refreshed with minimal delay.
 
 Braid is a literate programming (LP, afterwards) framework in Typst
 with the following features:
@@ -300,8 +349,6 @@ print "hello, world"
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
 
 = References <sec-refs>
-
-#set bibliography(style: "ieee", title: [References])
-
+#set bibliography(style: "elsevier-vancouver", title: [References])
 #bibliography("references.bib")
 
