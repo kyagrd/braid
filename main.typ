@@ -13,6 +13,15 @@
 // #import "@preview/diagraph:0.3.7": raw-render
 #import "@preview/xarrow:0.4.0": xarrow
 
+// 문서 최상단에 추가: HTML 출력 시 모든 grid를 한 방에 SVG 프레임으로 굽기
+#show grid: it => context {
+  if target() == "html" {
+    html.frame(it)
+  } else {
+    it
+  }
+}
+
 #let font-math = "Libertinus Math" // "Noto Serif"
 #let font-serif = "Libertinus Serif" // "Noto Serif"
 #let font-sans = "Libertinus Sans" // CJK KR"
@@ -62,10 +71,46 @@
 
 #(braid.init)()
 
+#let doc-title = "Braid: A Literate Programming Framework in Typst"
+#let doc-abstract = [
+        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+      ]
+
+#show: body => context {
+  if target() == "paged" { 
+    show: elsearticle.with(
+      title: doc-title,
+      authors: (
+        (
+          name: "Ahn, Ki Yung",
+          affiliation: "Hannam University",
+          corr: "kya@hnu.kr",
+          id: "hnu",
+        ),
+      ),
+      abstract: doc-abstract,
+      keywords: ("Literate Programming", "Typst"),
+      format: "3p", // "preprint",
+      numcol: 1,
+    )
+    body
+  } else {
+    set heading(numbering: "1.")
+    title(doc-title)
+    [*Abstract:* #doc-abstract]
+    line(length: 100%)
+    body
+  }
+} 
+/*
 #show: elsearticle.with(
-  title: [
-    Braid: A Literate Programming Framework in Typst
-  ],
+  title: doc-title,
   authors: (
     (
       name: "Ahn, Ki Yung",
@@ -74,19 +119,12 @@
       id: "hnu",
     ),
   ),
-  abstract: [
-    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-    TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-  ],
+  abstract: doc-abstract,
   keywords: ("Literate Programming", "Typst"),
   format: "3p", // "preprint",
   numcol: 1,
 )
+*/
 #set text(font: font-serif, lang: "en") // lang: "ko", region: "KR")
 #show math.equation: set text(font: font-math)
 #show raw: set text(font: font-mono, size: 9.5pt, ligatures: false)
@@ -146,7 +184,7 @@ developing modules for conventional software development, but for using
 already developed modules to demonstrate results or to explore problems.
 Print-quality layout is not the primary focus of computational notebooks either.
 Support for print-quality layout is typically an afterthought process of
-converting the original interactive format into a typesetting format (e.g., LaTeX).
+converting the original interactive format into a typesetting format.
 
 #figure(
   [
@@ -162,7 +200,7 @@ converting the original interactive format into a typesetting format (e.g., LaTe
     [execution result feedback], [-], [#sym.checkmark], [#sym.checkmark],
     [interactive exploration], [-], [#sym.checkmark], [#sym.checkmark\*],
   )
-  #v(-.5em)
+  #v(-1.3em)
   #align(right)[\* via very fast document generation]
   #v(.5em)
   ],
@@ -185,7 +223,39 @@ Braid naturally provides (1) and (2) from above, because it is essentially
 a classic LP framework with additional features for (3).
 Braid aims to provide (4) as a combined experience of (3) along with
 fast document generation, exploiting incremental compilation of Typst
-@haug-2022-incremental @voynov-2026-typst.
+@haug-2022-incremental. In an incremental compiling mode, document updates
+are performed quickly in response to small changes in the code chunks.
+Document viewers that support auto-refresh on changes can provide a near
+real-time preview of the updated content, enhancing the interactive
+experience we intend for users.
+
+The performance bottleneck in existing LP frameworks to produce print-quality documents
+often lies in two aspects: first in the conversion into a typesetting format,
+and second in the frequent need for full-document wide compilation of
+typesetting layouts even for reflecting small changes. Both classic LP tools
+and computational notebooks face challenges in this regard. In both systems,
+typesetting markup is a separate layer underneath the LP script syntax or
+the notebook format, for instance, #v(-.6em)
+- Classic LP script $quad xarrow("        weave        ") quad$
+  typesetting markup $quad xarrow(#h(6em)) quad$
+  PDF #v(.5em)
+- Notebook $thick xarrow("    export    ") thick$
+  Markdown $thick xarrow("    Pandoc    ") thick$
+  typesetting markup $thick xarrow(#h(5em)) thick$
+  PDF. #v(.75em)
+
+In contrast, a Typst script using our Braid package serves as both an LP script
+and a typesetting markup, eliminating the need for a new syntax for weaving 
+or extra conversion layers between LP script and typesetting markup.  #v(-1em)
+- Braid (written in Typst)$quad xarrow(#h(4em)"incremental"#h(4em)) quad$ PDF
+#v(-2em) \
+Users can continue to enjoy the full support from the Typst ecosystem including
+incremental compilation, real-time preview, and editor specific extensions
+(or plug-ins) for Typst, while using Braid.
+
+
+
+TODO @voynov-2026-typst.
 
 
 Braid is a literate programming (LP, afterwards) framework in Typst
@@ -245,7 +315,7 @@ Weaving is fully integrated within Typst because Typst is a fully-featured types
 
 
 
-= Background <sec-bg>
+= Background and related work <sec-bg>
 
 == Classic LP tools <sec-bg-classic>
 The two key concepts in classic LP are "tangle" and "weave".
@@ -289,44 +359,61 @@ This tight feedback loop has made computational notebooks
 particularly valuable for data analysis, scientific computing,
 and educational purposes.
 
-The computational notebook ecosystem includes systems such as
-Jupyter@jupyter-2016 and IPython@perez-granger-2007-ipython, as well as
-publishing tools such as Quarto@quarto-documentation.
+Some popular computational notebook ecosystems include 
+IPython@perez-granger-2007-ipython and Jupyter@jupyter-2016,
+and Quarto@quarto-documentation.
+IPython pioneered the interactive shell experience with features like tab completion,
+inline help, and magic commands that enhance the interactive development workflow,
+which later influenced the design of Jupyter notebooks.
 Jupyter provides a language-agnostic kernel architecture that supports not only Python
 but also dozens of other programming languages through various kernel implementations.
-IPython pioneered the interactive shell experience with features like tab completion,
-inline help, and magic commands that enhance the interactive development workflow.
-Quarto supports executable documents that combine narrative text, code, and
-computational results. It can render Markdown documents and Jupyter notebooks
-using execution engines such as Jupyter and Knitr, and produce output formats
-including HTML and PDF.
-These systems demonstrate how computational notebooks have become essential tools
-for exploratory data analysis and scientific research.
+Quarto tightly integrates Jupyter notebooks with Markdown documents, making 
+notebooks friendly for version control and able to systematically produce
+output formats including HTML and PDF. These systems demonstrate how
+computational notebooks have become essential tools for exploratory data analysis
+and scientific research.
 
-A key characteristic of computational notebooks is their focus on REPL-based
-(read-eval-print loop) execution environments. The interactive nature of REPLs
-enables immediate feedback and encourages an exploratory coding style where
-programmers refine their approach iteratively. Computational notebooks preserve
-this interaction history by storing both input cells and their corresponding outputs,
-creating a runnable record of the exploration process. This ability to replay and
-modify previous computations makes notebooks excellent for documenting scientific
-discoveries and educational narratives where the thought process and intermediate
-results are as important as the final outcome.
+However, notebooks also present certain limitations in the context of conventional
+software development. Configuring notebooks for specific configurations can be
+challenging due to their execution cores (such as Jupyter kernels), which are
+often statically tied to specific versions of the language and libraries.
+Extra burden of crafting specialized builds for such cores may be required
+in order to exactly match with the configurations of conventional software projects.
+Additionally, the stateful nature of notebooks can sometimes lead to fragile
+results, especially when code cells are executed out of order manually, which
+makes them difficult to track and reproduce. 
 
-However, notebooks also present certain limitations compared to traditional
-software development practices. The stateful nature of notebook execution
-can lead to subtle bugs when cells are executed out of order, and
-the dependency tracking between cells is implicit rather than explicit.
-Large-scale software projects often struggle with notebook-based development
-because notebooks are optimized for interactive exploration rather than
-modular code organization and testing. Additionally, notebooks generate self-contained
-documents that make version control and collaborative development more challenging
-compared to plain-text source files used in classic LP and conventional software development.
+== Org babel
+
+Org babel allows embedding and executing code blocks within org-mode documents
+in Emacs. It supports full range of weaving and tangling workflows in classic LP
+for a wide range of programming languages. In particular, Org babel supports
+code chunk reuse within other code blocks by inline-expansion during tangling
+as in classic LP tools, such as WEB, CWEB, and NOWEB, discussed previously.
+Moreover, it also allows interactive execution of code chunks, as in
+computational notebooks, and also embedding their results very flexibly
+within the document, even within other code chunks.
+
+in computational notebooks embedding their results very flexibly within the document
+as in computational notebooks. 
 
 https://share.google/aimode/LXBQ5FUei51MajhfK 여러 LP시스템들에 대한 비교
 
 
-= Section 2
+= Braid TODO: <sec-braid>
+
+= Benchmark results <sec-benchmark>
+
+#lorem(100)
+
+#lorem(100)
+
+#lorem(100)
+
+
+
+
+= Usage
 
 #code[```ghci
 print $ concat [[1,2,3],[4,5,6],[7,8,9,10]]
@@ -334,19 +421,58 @@ print $ concat [[1,2,3],[4,5,6],[7,8,9,10]]
 
 
 #code[```ghci
-print $ [1,2,3] ++ [4,5,6]
+print $ [1,2,3] ++ [4,5,6,7]
 ```]
 
 #code(file:"hello.ghci")[```ghci
 print "hello, world"
+
+import System.IO (hPutStrLn, stderr)
+hPutStrLn stderr "this is an error output"
+
+print "hello, world"
 ```]
 
+#code[```python
+print("Hello, Python!")
+```]<rrrr>
+
+#let result-from(lb) = {
+  let hits = query(selector(raw).within(lb))
+  if hits.len() == 0 {
+    [cannot find any elements labeled #repr(lb)]
+  } else {
+    // raw(repr(hits.last()), lang: "typc", block: true) // for debugging
+    hits.last().text
+  }
+}
+
+// result text content from above is #result-from(<rrrr>).len()
+#context {
+  let res = result-from(<rrrr>)
+  [The result text content from above is #raw(repr(res)) and its length is #res.len().]
+}
 
 
+#code[```prolog
+hello_world :- write('hello, Prolog'), nl.
 
-= Section 3
+?- hello_world.
+```]
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
+= Section
+
+#lorem(100)
+
+#lorem(100)
+
+= Section
+
+#lorem(100)
+
+#lorem(100)
+
+= Conclusion and Future Work
 
 = References <sec-refs>
 #set bibliography(style: "elsevier-vancouver", title: [References])

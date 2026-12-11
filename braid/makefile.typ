@@ -28,14 +28,11 @@
     "TYPFILE = " + typfile-path,
     "TAGSTDIOE = " + tag-stdioe-cmd,
     "SNIPPET_BREAK = " + snippet-break-str,
+    "SRCS_DATA = srcs-data.json",
     "",
   )
 
   let make-define-lines() = (
-    "define typst_codefile",
-    "\ttypst eval \"query(<meta:code-file>).filter(it => it.value.file == \\\"$(1)\\\")\" --in $(TYPFILE) | jq --binary -r '.[].value.code' > \"$(1)\"",
-    "endef",
-    "",
     "define split_snippet_output",
     "\trm -f \"$(1).*\"",
     "\t: > \"$(1).00\"",
@@ -55,14 +52,25 @@
     "\t@touch $@",
     "",
     "clean:",
-    "\trm -f $(SRCS) $(OUTS) $(INPS) $(COMPILES) $(COMPILE_STAMP) $(addsuffix .*, $(OUTS))",
+    "\trm -f $(SRCS) $(OUTS) $(INPS) $(COMPILES) $(COMPILE_STAMP) $(SRCS_DATA) $(addsuffix .*, $(OUTS))",
     "",
   )
 
-  let make-src-rule-lines(srcs) = srcs.map(srcfile => (
-    srcfile + ": $(TYPFILE)",
-    "\t$(call typst_codefile,$@)",
-  )).join()
+  let make-src-rule-lines(srcs) = {
+    let src-data-rule = (
+      "$(SRCS_DATA): $(TYPFILE)",
+      "\t@tmp=\"$@.tmp\"; trap 'rm -f \"$$tmp\"' EXIT; \\",
+      "\ttypst eval 'query(<meta:code-file>).filter(it => it.value.file in \"$(SRCS)\".split(\" \"))' --in $(TYPFILE) > \"$$tmp\" && \\",
+      "\tmv \"$$tmp\" \"$@\"",
+      "",
+    )
+    let src-file-rules = srcs.map(srcfile => (
+      srcfile + ": $(SRCS_DATA)",
+      "\t@tmp=\"$@.tmp\"; trap 'rm -f \"$$tmp\"' EXIT; \\",
+      "\tjq --binary -er --arg file \"$@\" '.[] | select(.value.file == $$file) | .value.code' \"$(SRCS_DATA)\" > \"$$tmp\" && mv \"$$tmp\" \"$@\"",
+    )).join()
+    src-data-rule + src-file-rules
+  }
 
   let make-interactive-rule-lines(lang-infos) = lang-infos.filter(it => "interactive" in it).pairs().map(it => {
     let info = it.at(1)

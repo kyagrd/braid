@@ -81,9 +81,9 @@
 
   let resolve-offset(code-file, rawcode) = {
     let past-snips = query(selector(<meta:code-snippet>).before(here()))
-    let my-snips = past-snips.filter(it => it.value.at("file") == code-file)
+    let my-snips = past-snips.filter(it => it.value.file == code-file)
     let nth0 = my-snips.len()
-    let my-offset = sum(my-snips.map(it => count-lines(it.value.at("code")))) + my-snips.len() * join-lines(lang-infos, rawcode.lang).len()
+    let my-offset = sum(my-snips.map(it => count-lines(it.value.code))) + my-snips.len() * join-lines(lang-infos, rawcode.lang).len()
 
     (nth0: nth0, offset: my-offset)
   }

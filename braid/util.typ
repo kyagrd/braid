@@ -1,4 +1,4 @@
-#let sum(arr) = arr.fold(0, (acc, x) => acc + x)
+#let sum(arr) = arr.sum(default: 0)
 
 #let group-by(arr, key-fn) = {
   arr.fold((:), (acc, item) => {

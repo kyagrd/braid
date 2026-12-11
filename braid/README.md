@@ -60,3 +60,6 @@ main = print "hello"
 - `typfile-path`: Path to main Typst source as seen from generated Makefile.
 - `tag-stdioe-cmd`: Command used to run tagged stdio executor.
 - `lang-configs`, `lang-aliases`, `codly-local`, `codly-lang-default`: Advanced rendering/runtime controls.
+
+The generated Makefile caches metadata for the selected `SRCS` in
+`$(SRCS_DATA)` (default `srcs-data.json`); `clean` removes it.
