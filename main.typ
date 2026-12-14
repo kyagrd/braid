@@ -192,7 +192,7 @@ converting the original interactive format into a typesetting format.
     columns: (1fr, .6fr, .6fr, .5fr),
     align: (left, left, left, left),
     [ ],
-    [Classic LP], [Notebooks], [braid],
+    [Classic LP], [Notebooks], [Braid],
     [transparent code execution],
     [#sym.checkmark.heavy], [#sym.crossmark.heavy], [#sym.crossmark.heavy],
     [primary print-quality layout],
@@ -212,7 +212,7 @@ converting the original interactive format into a typesetting format.
 Our goal is to develop a literate programming (LP) framework that
 combines the benefits of both classic LP tools and computational notebooks,
 as summarized in Table @tbl-compareLP.
-More specifically, our framework "braid" aims to provide:
+More specifically, our framework "Braid" aims to provide:
 #[ #set enum(numbering: "(1)")
  + transparent handling of code execution using standard language tools,
  + primary support for authoring print-quality document format (e.g., PDF), 
@@ -222,20 +222,22 @@ More specifically, our framework "braid" aims to provide:
 Braid naturally provides (1) and (2) from above, because it is essentially
 a classic LP framework with additional features for (3).
 Braid aims to provide (4) as a combined experience of (3) along with
-fast document generation, exploiting incremental compilation of Typst
-@haug-2022-incremental. In an incremental compiling mode, document updates
+fast document generation, exploiting incremental compilation of
+Typst@haug-2022-incremental. During incremental compilation, document updates
 are performed quickly in response to small changes in the code chunks.
-Document viewers that support auto-refresh on changes can provide a near
+Document viewers that support auto-refresh can provide a near
 real-time preview of the updated content, enhancing the interactive
-experience we intend for users.
+experience we intend for users. Usage example and further details on
+the design and implementation of Braid are presented in @sec-braid.
+
 
 The performance bottleneck in existing LP frameworks to produce print-quality documents
 often lies in two aspects: first in the conversion into a typesetting format,
 and second in the frequent need for full-document wide compilation of
 typesetting layouts even for reflecting small changes. Both classic LP tools
-and computational notebooks face challenges in this regard. In both systems,
-typesetting markup is a separate layer underneath the LP script syntax or
-the notebook format, for instance, #v(-.6em)
+and computational notebooks face challenges in this regard. In both kinds of
+systems, typesetting markup is a separate layer derived from the LP script
+or the notebook format, for instance, #v(-.6em)
 - Classic LP script $quad xarrow("        weave        ") quad$
   typesetting markup $quad xarrow(#h(6em)) quad$
   PDF #v(.5em)
@@ -251,106 +253,51 @@ or extra conversion layers between LP script and typesetting markup.  #v(-1em)
 #v(-2em) \
 Users can continue to enjoy the full support from the Typst ecosystem including
 incremental compilation, real-time preview, and editor specific extensions
-(or plug-ins) for Typst, while using Braid.
+(or plug-ins) for Typst, while using Braid. Benchmark results demonstrating
+the performance advantage of Braid, in comparison to existing LP frameworks,
+are presented in @sec-benchmark.
 
+////////////////////////////////////////////////////////////////////////////
 
-
-TODO @voynov-2026-typst.
-
-
-Braid is a literate programming (LP, afterwards) framework in Typst
-with the following features:
-#set enum(numbering: "(1)")
-+ transparent use of existing REPL or compilers for code execution,
-+ adaptable to different programming languages and environments,
-+ seamless integration within Typst with small preprocessing overhead.
-+ capability to "tangle" multiple code chunks into multiple source files, and
-+ capability to "weave" code chunks, text, and their execution results
-  into a coherent document.
-
-Feature (1) means that Braid does not aim to provide a framework
-(e.g. Jupyter) that could assist in developing REPLs
-(or, entry-point wrappers)
-for language systems without them.
-For those language systems already equipped with REPLs,
-Braid will run the code chunks as is and
-utilize their standard output and error streams exactly
-as they would normally appear in standard REPL sessions.
-Braid can also host language systems without REPLs, but with
-limited capabilities such as compiling individual modules
-and executing modules with proper entry points.
-
-Feature (2) is, in fact, a consequence of Feature (1). Braid can leverage 
-any programming language system installed in the given environment
-because Braid can utilize the redirected standard output and error streams
-from the language system's execution.
-
-Feature (3) is about fast document generation and graceful degrading
-when some code chunks fail or produce errors. 
-Because Braid implements the core LP capabilities, "tangle" and "weave",
-natively within Typst, there is minimal reliance on external tools.
-Some LP tools need several stages of conversion process, often involving
-external tools at certain stages (e.g., Pandoc is involved in Quarto), from the LP script to a fully typeset document.
-
- Tangling is handed by the Typst queries,
-with some help of simple JSON utilities, to organize and extract
-code chunks from Typst scripts into non-literate source files.
-Weaving is fully integrated within Typst because Typst is a fully-featured typesetting system.
-
-
-// Lightweight toolchain of minimal dependencies
-// Some early LP tools have 
-// org-babel
-// 
-// 
-// interactive computational notebooks.
-
-
-// Unlike thin-layered compatibility shim packages for Typst,
-// which handles "weave" natively but delegates "tangle" to
-// external processes, Braid can extract non-literate source files directly from Typst scripts via Typst queries.
-// 
-
-
-
-
-
-= Background and related work <sec-bg>
+= Background <sec-bg>
+In this section, we briefly review the background of the two traditions of LP,
+namely, classic LP tools (@sec-bg-classic)
+and computational notebooks (@sec-bg-notebooks).
 
 == Classic LP tools <sec-bg-classic>
-The two key concepts in classic LP are "tangle" and "weave".
-Tangling refers to the process of reorganizing and extracting code chunks
-from a LP script into source files.
-Weaving refers to the process of combining code chunks and text
-from the literate program script into a coherent document.
-The belief behind LP is that the programmer's intent is better conveyed
-when the text conveying the programmer's intent leads a chunk of code
-implementing that intent. Therefore, it was important for
-classic LP tools to support sophisticated tangling features
-such as handling out-of-order code chunks. Such tangling features
-enable programmers to write LP scripts in the order that effectively conveys their intent, even when it may conflict with the order
-for the source code required by the programming language syntax.
+The two key concepts in classic LP are "tangle" and "weave". Tangling refers to
+the process of reorganizing and extracting code chunks from an LP script into
+source files. Tangling can be considered as a macro system much more
+sophisticated than the C preprocessor. Weaving refers to the process of
+combining code chunks and text from the LP script into a coherent document.
+The belief behind LP is that the programmer's intent is better conveyed when
+the text conveying the intent leads a chunk of code implementing that intent.
+Therefore, it was important for classic LP tools to support sophisticated
+tangling features to flexibly organize
+code chunks. Such tangling features enable programmers to write LP scripts
+in the order that effectively conveys their intent, even when it may conflict
+with the control flow of the source code required by the programming language
+syntax. 
 
 WEB@knuth-1984-literate, CWEB@knuth-levy-1993-cweb, and NOWEB@ramsey-1994-noweb
-are some of the most influential classic LP tools.
-WEB and CWEB pioneered and shaped literate programming in the 1980s.
-WEB, the first LP tool, has been powering the development of TeX.
-It supports flexible code organization allowing out-of-order
-code chunks to be tangled into a single Pascal source file.
-CWEB, a reimplementation of WEB for C instead of Pascal, helped develop
-several TeX utilities. It has additional capability to tangle code chunks
-into multiple C source files.
-NOWEB is a language-agnostic LP tool that allows tangling code chunks for
-any programming language. It is simpler than its two predecessors
-in both aspects of "tangle" and "weave". It avoids language specific
-tangling features by design, and it delegates much of the weaving
-responsibilities to typesetting/rendering systems (e.g. LaTeX, HTML, etc.).
+are some of the most influential classic LP tools. WEB and CWEB pioneered and
+shaped literate programming in the 1980s. WEB, the first LP tool, has been
+powering the development of TeX. It supports flexible code organization
+allowing out-of-order code chunks to be tangled into a single Pascal source file.
+CWEB, a reimplementation of WEB for C instead of Pascal, helped develop several
+software projects enriching the TeX ecosystem. It has additional capability to
+tangle code chunks into multiple C source files. NOWEB is a language-agnostic
+LP tool that allows tangling code chunks for any programming language, possibly
+several different languages in a single LP script. Its design is simpler than
+its two predecessors in both aspects of "tangle" and "weave". More specifically,
+it avoids language specific tangling features by design, and it delegates
+much of the weaving responsibilities to typesetting/rendering systems
+(e.g., LaTeX, HTML, etc.).
 
 == Computational notebooks <sec-bg-notebooks>
 
-Computational notebooks represent a different paradigm from
-classic LP tools, emphasizing interactive exploration and
-instance feedback of execution results.
+Computational notebooks represent a different paradigm from classic LP tools,
+emphasizing interactive exploration and instance feedback of execution results.
 Unlike classic LP tools which separate code extraction (tangling)
 from execution, notebooks integrate execution directly into
 the authoring environment, allowing programmers to execute
@@ -359,69 +306,49 @@ This tight feedback loop has made computational notebooks
 particularly valuable for data analysis, scientific computing,
 and educational purposes.
 
-Some popular computational notebook ecosystems include 
-IPython@perez-granger-2007-ipython and Jupyter@jupyter-2016,
+Some popular computational notebook systems include 
+IPython@perez-granger-2007-ipython, Jupyter@jupyter-2016,
 and Quarto@quarto-documentation.
-IPython pioneered the interactive shell experience with features like tab completion,
-inline help, and magic commands that enhance the interactive development workflow,
-which later influenced the design of Jupyter notebooks.
-Jupyter provides a language-agnostic kernel architecture that supports not only Python
-but also dozens of other programming languages through various kernel implementations.
+IPython pioneered the interactive shell experience with features including
+tab completion, inline help, and magic commands that enhance the interactive
+workflow, which later influenced the design of Jupyter notebooks.
+Jupyter provides a language-agnostic kernel architecture that is able to
+support wide range of programming languages, other than Python, through
+various kernel implementations.
 Quarto tightly integrates Jupyter notebooks with Markdown documents, making 
-notebooks friendly for version control and able to systematically produce
-output formats including HTML and PDF. These systems demonstrate how
-computational notebooks have become essential tools for exploratory data analysis
-and scientific research.
+notebooks friendly for version control and enabling systematic processing of
+producing output formats including HTML and PDF. These systems demonstrate
+how computational notebooks have become essential tools for exploratory
+data analysis and scientific research.
 
-However, notebooks also present certain limitations in the context of conventional
-software development. Configuring notebooks for specific configurations can be
+However, notebooks present certain limitations in the context of conventional
+software development. Configuring notebooks for specific environments can be
 challenging due to their execution cores (such as Jupyter kernels), which are
 often statically tied to specific versions of the language and libraries.
 Extra burden of crafting specialized builds for such cores may be required
-in order to exactly match with the configurations of conventional software projects.
+in order to exactly match the configurations of conventional software projects.
 Additionally, the stateful nature of notebooks can sometimes lead to fragile
 results, especially when code cells are executed out of order manually, which
 makes them difficult to track and reproduce. 
 
-== Org babel
+= Braid <sec-braid>
 
-Org babel allows embedding and executing code blocks within org-mode documents
-in Emacs. It supports full range of weaving and tangling workflows in classic LP
-for a wide range of programming languages. In particular, Org babel supports
-code chunk reuse within other code blocks by inline-expansion during tangling
-as in classic LP tools, such as WEB, CWEB, and NOWEB, discussed previously.
-Moreover, it also allows interactive execution of code chunks, as in
-computational notebooks, and also embedding their results very flexibly
-within the document, even within other code chunks.
-
-in computational notebooks embedding their results very flexibly within the document
-as in computational notebooks. 
-
-https://share.google/aimode/LXBQ5FUei51MajhfK 여러 LP시스템들에 대한 비교
-
-
-= Braid TODO: <sec-braid>
-
-= Benchmark results <sec-benchmark>
-
-#lorem(100)
-
-#lorem(100)
-
-#lorem(100)
-
-
-
-
-= Usage
+== Usage
 
 #code[```ghci
-print $ concat [[1,2,3],[4,5,6],[7,8,9,10]]
+:type print
+:type concat
+print . concat $ [[1,2,3], [4,5,6], [7,8,9,10]]
 ```]
 
+#code[```kts
+println( "Kotlin version ${KotlinVersion.CURRENT}" )
+val myPropNames = listOf( "os.name", "os.version", "java.vendor.version" )
+println( myPropNames.map { System.getProperty(it) } )
+```]
 
 #code[```ghci
-print $ [1,2,3] ++ [4,5,6,7]
+print $ System.Info.fullCompilerVersion
 ```]
 
 #code(file:"hello.ghci")[```ghci
@@ -460,21 +387,153 @@ hello_world :- write('hello, Prolog'), nl.
 ?- hello_world.
 ```]
 
+== Design
+
+TODO @voynov-2026-typst.
+
+
+Braid is a literate programming (LP, afterwards) framework in Typst
+with the following features:
+#set enum(numbering: "(1)")
++ transparent use of existing REPL or compilers for code execution,
++ adaptable to different programming languages and environments,
++ seamless integration within Typst with small preprocessing overhead.
++ capability to "tangle" multiple code chunks into multiple source files, and
++ capability to "weave" code chunks, text, and their execution results
+  into a coherent document.
+
+Feature (1) means that Braid does not aim to provide a framework
+(e.g., Jupyter) that could assist in developing REPLs
+(or, entry-point wrappers)
+for language systems without them.
+For those language systems already equipped with REPLs,
+Braid will run the code chunks as is and
+utilize their standard output and error streams exactly
+as they would normally appear in standard REPL sessions.
+Braid can also host language systems without REPLs, but with
+limited capabilities such as compiling individual modules
+and executing modules with proper entry points.
+
+Feature (2) is, in fact, a consequence of Feature (1). Braid can leverage 
+any programming language system installed in the given environment
+because Braid can utilize the redirected standard output and error streams
+from the language system's execution.
+
+Feature (3) is about fast document generation and graceful degrading
+when some code chunks fail or produce errors. 
+Because Braid implements the core LP capabilities, "tangle" and "weave",
+natively within Typst, there is minimal reliance on external tools.
+Some LP tools need several stages of conversion process, often involving
+external tools at certain stages (e.g., Pandoc is involved in Quarto),
+from the LP script to a fully typeset document.
+
+Tangling is handed by the Typst queries,
+with some help of simple JSON utilities, to organize and extract
+code chunks from Typst scripts into non-literate source files.
+Weaving is fully integrated within Typst because Typst is a fully-featured typesetting system.
+
+
+// Lightweight toolchain of minimal dependencies
+// Some early LP tools have 
+// org-babel
+// 
+// 
+// interactive computational notebooks.
+
+
+// Unlike thin-layered compatibility shim packages for Typst,
+// which handles "weave" natively but delegates "tangle" to
+// external processes, Braid can extract non-literate source files directly from Typst scripts via Typst queries.
+// 
+
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+
+= Related work <sec-rw>
+
+== Org babel <sec-rw-org-babel>
+
+Org babel allows embedding and executing code blocks within org-mode documents
+in Emacs. It supports full range of weaving and tangling workflows in classic LP
+for a wide range of programming languages. In particular, Org babel supports
+code chunk reuse within other code blocks by inline-expansion during tangling
+as in classic LP tools, such as WEB, CWEB, and NOWEB, discussed previously.
+Org babel also allows interactive execution of code chunks and embedding of
+their execution results within the document text, as in computational notebooks.
+Moreover, it even allows embedding of those results within other code chunks.
+
+Notably, org babel is not a simple union of feature sets from classic LP and
+notebooks. It can be viewed as an extremely flexible mashup of features from 
+both stateless and stateful contexts of code chunks within an org-mode document.
+What we mean by stateful and stateless is whether an execution of 
+an individual code chunk depends on non-explicit environment (e.g, manual
+intervention of execution order, uncleared state from previous executions),
+which are not clearly specified by the LP script.
+More specifically, org babel allows users to
++ statelessly tangle multiple source files (as in NOWEB),
++ manage multiple stateful sessions (by launching several REPLs simultaneously),
++ execute code chunks in both stateless and stateful contexts, and
++ embed the execution results within both stateless and stateful contexts.
+#v(-2em) \
+In fact, combination of above features might corrupt the stateless
+nature of tangling because stateful results might leak into the "stateless"
+context, due to the last item (4) above.
+
+Thus, more caution is needed in org babel than other LP systems, due to
+the unrestricted flexibility over rich set of features. There are much
+more opportunities for unexpected interactions over the code chunks
+in an org-mode document, compared such opportunities in a single-session
+computational notebook. It is recommended to set up and follow guidelines
+to help ensure predictive and reproducible execution of code chunks,
+while developing org-mode documents.
+
+In contrast to the maximal approach of org babel, which tries to leverage all
+possible features and flexibilities, our approach in Braid is limited to
+stateless execution of code chunks, even for the "interactive" (or REPL) mode.
+Braid tangles code chunks in a stateless manner for both compilation and
+interactive executions (or REPL sessions). Braid tangles a batch script for
+an REPL session including all code chunks for that "session", and pipes
+the batch script into the REPL all at once. Then, the resulting output is
+post-processed into multiple pieces, one for each corresponding code chunk.
+
+The use of org babel is limited to Emacs. Although there are some ports
+(or clones) of org babel for other editors (e.g., Neovim and Visual Studio Code),
+those ports are not fully compatible with the original org babel,
+typically providing subset of the original org babel features in Emacs.
+Braid is compatible with any editor that has good support for Typst,
+expected to provide a consistent experience across such editors.
+
+
+== Calepin <sec-rw-org-calepin>
+
+Calepin is another literate programming framework that focuses on integrating code execution within text documents.
+
+https://share.google/aimode/LXBQ5FUei51MajhfK 여러 LP시스템들에 대한 비교
+
+
+= Benchmark results <sec-benchmark>
+
+#lorem(100)
+
+#lorem(100)
+
+#lorem(100)
+
+
+
+
+
 = Section
 
 #lorem(100)
 
 #lorem(100)
 
-= Section
-
-#lorem(100)
-
-#lorem(100)
 
 = Conclusion and Future Work
 
-= References <sec-refs>
 #set bibliography(style: "elsevier-vancouver", title: [References])
 #bibliography("references.bib")
 
