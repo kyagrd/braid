@@ -59,15 +59,12 @@
   let make-src-rule-lines(srcs) = {
     let src-data-rule = (
       "$(SRCS_DATA): $(TYPFILE)",
-      "\t@tmp=\"$@.tmp\"; trap 'rm -f \"$$tmp\"' EXIT; \\",
-      "\ttypst eval 'query(<meta:code-file>).filter(it => it.value.file in \"$(SRCS)\".split(\" \"))' --in $(TYPFILE) > \"$$tmp\" && \\",
-      "\tmv \"$$tmp\" \"$@\"",
+      "\ttypst eval 'query(<meta:code-file>).filter(it => it.value.file in \"$(SRCS)\".split(\" \"))' --in $(TYPFILE) > $@",
       "",
     )
     let src-file-rules = srcs.map(srcfile => (
       srcfile + ": $(SRCS_DATA)",
-      "\t@tmp=\"$@.tmp\"; trap 'rm -f \"$$tmp\"' EXIT; \\",
-      "\tjq --binary -er --arg file \"$@\" '.[] | select(.value.file == $$file) | .value.code' \"$(SRCS_DATA)\" > \"$$tmp\" && mv \"$$tmp\" \"$@\"",
+      "\tjq --binary -er --arg file \"$@\" '.[] | select(.value.file == $$file) | .value.code' \"$(SRCS_DATA)\" > $@",
     )).join()
     src-data-rule + src-file-rules
   }
@@ -92,11 +89,11 @@
     (
       "",
       "%." + info.ext + "-compile:" + " %." + info.ext,
-      "\t@tmp=\"$@.tmp\"; rm -f \"$$tmp\"; if " + compile("$<") + " > \"$$tmp\" 2>&1; then \\",
-      "\t  { echo \"COMPILE SUCCESS: $<\"; cat \"$$tmp\"; } > \"$@\"; \\",
+      "\t@if " + compile("$<") + " > $@ 2>&1; then \\",
+      "\t  { echo \"COMPILE SUCCESS: $<\"; cat $@; } > $@.tmp && mv $@.tmp $@; \\",
       "\telse \\",
-      "\t  status=$$?; { echo \"COMPILE FAILURE: $<\"; cat \"$$tmp\"; } > \"$@\"; rm -f \"$$tmp\"; exit $$status; \\",
-      "\tfi; rm -f \"$$tmp\"",
+      "\t  status=$$?; { echo \"COMPILE FAILURE: $<\"; cat $@; } > $@.tmp && mv $@.tmp $@; exit $$status; \\",
+      "\tfi",
     )
   }).join()
 

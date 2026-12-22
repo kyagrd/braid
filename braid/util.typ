@@ -33,9 +33,9 @@
   let tag-color-of(line) = if line.starts-with("I: ") {
     rgb("#3a7ecf") // stdin: light-ish blue
   } else if line.starts-with("E: ") {
-    rgb("#8b3a3a") // stderr: dark-ish red
+    rgb("#9b2a2a") // stderr: dark-ish red
   } else if line.starts-with("O: ") {
-    luma(50%) // stdout: dark gray
+    luma(35%) // stdout: dark gray
   } else {
     none
   }

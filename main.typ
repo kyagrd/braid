@@ -10,8 +10,12 @@
 #import "@preview/elsearticle:3.1.0": *
 // #import "@preview/presio:0.1.0": *
 // #import "@preview/finite:0.5.1": automaton
-// #import "@preview/diagraph:0.3.7": raw-render
+#import "@preview/diagraph:0.3.8" as digraph
 #import "@preview/xarrow:0.4.0": xarrow
+
+#import "@preview/codly:2.0.0" as codly2
+#import "@preview/codly-languages:0.1.10": codly-languages
+#show: codly2.lang-set_(languages: codly-languages)
 
 // 문서 최상단에 추가: HTML 출력 시 모든 grid를 한 방에 SVG 프레임으로 굽기
 #show grid: it => context {
@@ -26,6 +30,12 @@
 #let font-serif = "Libertinus Serif" // "Noto Serif"
 #let font-sans = "Libertinus Sans" // CJK KR"
 #let font-mono = "JetBrains Mono" // "DejaVu Sans Mono"
+
+#let qq(body) = {
+  sym.quote.l.double
+  body
+  sym.quote.r.double
+}
 
 // #let sc(body) = text(
 //   font: "Libertinus Serif",
@@ -57,17 +67,19 @@
   tag-stdioe-cmd: "../tag-stdioe.py", // command used by generated _build/Makefile
 ))
 
-#let get-extension(lang) = (braid.get-extension)(lang)
-#let count-lines(code-str) = (braid.count-lines)(code-str)
+// #let get-extension(lang) = (braid.get-extension)(lang)
+// #let count-lines(code-str) = (braid.count-lines)(code-str)
 
-#let snippet-break-str = braid.snippet-break-str
+// #let snippet-break-str = braid.snippet-break-str
 
-#let join-lines(lang) = (braid.join-lines)(lang)
-#let join-str(lang) = (braid.join-str)(lang)
+// #let join-lines(lang) = (braid.join-lines)(lang)
+// #let join-str(lang) = (braid.join-str)(lang)
 
 #let code(file: none, visible: true, output-render: none, body) = (braid.code)(file: file, visible: visible, output-render: output-render, body)
 
 #let read-raw(path, lang: none, block: true, preprocess: none) = (braid.read-raw)(path, lang: lang, block: block, preprocess: preprocess)
+
+#let colorize-stdioe-output(content) = (braid.colorize-stdioe-output)(content)
 
 #(braid.init)()
 
@@ -227,8 +239,10 @@ Typst@haug-2022-incremental. During incremental compilation, document updates
 are performed quickly in response to small changes in the code chunks.
 Document viewers that support auto-refresh can provide a near
 real-time preview of the updated content, enhancing the interactive
-experience we intend for users. Usage example and further details on
-the design and implementation of Braid are presented in @sec-braid.
+experience we intend for users. Braid does not combine all the features of
+both classic LP tools and computational notebooks, but rather focuses on
+the key aspects outlined above. Usage examples and further details on the design
+and implementation of Braid are presented in @sec-braid. 
 
 
 The performance bottleneck in existing LP frameworks to produce print-quality documents
@@ -244,18 +258,18 @@ or the notebook format, for instance, #v(-.6em)
 - Notebook $thick xarrow("    export    ") thick$
   Markdown $thick xarrow("    Pandoc    ") thick$
   typesetting markup $thick xarrow(#h(5em)) thick$
-  PDF. #v(.75em)
-
+  PDF.
+#v(-1.5em) \
 In contrast, a Typst script using our Braid package serves as both an LP script
 and a typesetting markup, eliminating the need for a new syntax for weaving 
 or extra conversion layers between LP script and typesetting markup.  #v(-1em)
 - Braid (written in Typst)$quad xarrow(#h(4em)"incremental"#h(4em)) quad$ PDF
 #v(-2em) \
-Users can continue to enjoy the full support from the Typst ecosystem including
-incremental compilation, real-time preview, and editor specific extensions
-(or plug-ins) for Typst, while using Braid. Benchmark results demonstrating
-the performance advantage of Braid, in comparison to existing LP frameworks,
-are presented in @sec-benchmark.
+Users can continue to enjoy the full support from
+the Typst ecosystem @voynov-2026-typst including incremental compilation,
+real-time preview, and editor specific extensions (or plug-ins) for Typst,
+while using Braid. Benchmark results demonstrating the performance advantage of
+Braid, in comparison to existing LP frameworks, are presented in @sec-benchmark.
 
 ////////////////////////////////////////////////////////////////////////////
 
@@ -297,7 +311,7 @@ much of the weaving responsibilities to typesetting/rendering systems
 == Computational notebooks <sec-bg-notebooks>
 
 Computational notebooks represent a different paradigm from classic LP tools,
-emphasizing interactive exploration and instance feedback of execution results.
+emphasizing interactive exploration and instant feedback of execution results.
 Unlike classic LP tools which separate code extraction (tangling)
 from execution, notebooks integrate execution directly into
 the authoring environment, allowing programmers to execute
@@ -306,19 +320,17 @@ This tight feedback loop has made computational notebooks
 particularly valuable for data analysis, scientific computing,
 and educational purposes.
 
-Some popular computational notebook systems include 
-IPython@perez-granger-2007-ipython, Jupyter@jupyter-2016,
-and Quarto@quarto-documentation.
-IPython pioneered the interactive shell experience with features including
-tab completion, inline help, and magic commands that enhance the interactive
-workflow, which later influenced the design of Jupyter notebooks.
-Jupyter provides a language-agnostic kernel architecture that is able to
-support wide range of programming languages, other than Python, through
-various kernel implementations.
-Quarto tightly integrates Jupyter notebooks with Markdown documents, making 
-notebooks friendly for version control and enabling systematic processing of
-producing output formats including HTML and PDF. These systems demonstrate
-how computational notebooks have become essential tools for exploratory
+Some popular notebook related systems include IPython@perez-granger-2007-ipython,
+Jupyter@jupyter-2016, and Quarto@quarto-2024. IPython pioneered
+the interactive shell experience with features including tab completion,
+inline help, and magic commands that enhance the interactive workflow,
+which later influenced the design of Jupyter notebooks.  Jupyter provides
+a language-agnostic kernel architecture that is able to support wide range of
+programming languages, other than Python, through various kernel implementations.
+Quarto tightly integrates notebooks with Markdown documents, making notebooks
+friendly for version control and enabling systematic processing of producing
+output formats including HTML and PDF. These systems demonstrate how
+computational notebooks have become essential tools for exploratory
 data analysis and scientific research.
 
 However, notebooks present certain limitations in the context of conventional
@@ -328,39 +340,334 @@ often statically tied to specific versions of the language and libraries.
 Extra burden of crafting specialized builds for such cores may be required
 in order to exactly match the configurations of conventional software projects.
 Additionally, the stateful nature of notebooks can sometimes lead to fragile
-results, especially when code cells are executed out of order manually, which
-makes them difficult to track and reproduce. 
+results, especially when code cells are manually executed out-of-order, which
+makes them difficult to track and reproduce their computation results. 
 
 = Braid <sec-braid>
 
-== Usage
+Here, we first show examples of how to use Braid and
+then discuss the design of Braid.
 
-#code[```ghci
-:type print
-:type concat
-print . concat $ [[1,2,3], [4,5,6], [7,8,9,10]]
-```]
+== Usage examples
+After the setup (see appendix @app-setup for details), chunks of code can be
+embedded in the document using the `#code` function from Braid.
 
-#code[```kts
-println( "Kotlin version ${KotlinVersion.CURRENT}" )
-val myPropNames = listOf( "os.name", "os.version", "java.vendor.version" )
-println( myPropNames.map { System.getProperty(it) } )
-```]
+=== Basic example
+For instance, Python code chunks can be embedded as
+``````typ #code[```python ... ```] `````` in a Typst document
+and rendered as follows, along with their execution output.
 
-#code[```ghci
-print $ System.Info.fullCompilerVersion
-```]
 
-#code(file:"hello.ghci")[```ghci
-print "hello, world"
-
-import System.IO (hPutStrLn, stderr)
-hPutStrLn stderr "this is an error output"
-
-print "hello, world"
+``````typ
+#code[```python
+import sys  # to help stdout/err appear more orderly
+for s in [sys.stdout, sys.stderr]: s.reconfigure(line_buffering=True)
+print("hello, Python", file=sys.stderr) 
 ```]
 
 #code[```python
+print("hello, world")
+print("bye, Python", file=sys.stderr) 
+```]
+
+``````
+
+#code[```python
+import sys  # to help stdout/err appear more orderly
+for s in [sys.stdout, sys.stderr]: s.reconfigure(line_buffering=True)
+print("hello, Python", file=sys.stderr) 
+```]
+
+#code[```python
+print("bye, Python", file=sys.stderr) 
+print("hello, world")
+```]
+#v(-1em) \
+Output from standard output and error streams are prefixed with 
+#qq[`O: `] and #qq[`E: `] respectively.
+The default filename for code chunks is provided as `Sec###` according to
+the section number, followed by the suffix configured by Braid, which is
+"`py`" for `python` raw blocks inside `#code`.
+
+We briefly overview the mechanism for source tangling and output feedback.
+The top-level makefile provided with the Braid package handles the generation of
+source files and their executed outputs in the `_build` directory. The two
+code chunks above are tangled together as `_build/Sec003.py` and its executed
+output saved as `_build/Sec003.py-output`, whose content are shown below.
+Notably, the line numbers for the two code chunks above are exactly preserved
+in the tangled source file, which helps in correlating compiler output messages
+with the corresponding code lines directly on the rendered document, as well
+as on the tangled source files themselves.
+
+#codly2.new(raw(read("_build/Sec003.py"), block: true, lang: "python"))
+#codly2.new(raw(read("_build/Sec003.py-output"), block: true, lang: "text"))
+
+In turn, the plain text output file is sliced into pieces
+(`_build/Sec003.py-output.00` and `_build/Sec003.py-output.01`)
+at the separator line including `"==== snippet break ===="`, each of which is
+then included in the rendered document as a separate output block after
+each corresponding code chunk. The default location for the tangled source and
+their output files is the `_build` directory, which may be configured to other
+locations as desired by the user. From this `_build` directory, users may build
+and run the generated source files or analyze their outputs, independently of
+the original Braid document written in Typst, opening up possibilities for
+reusing the tangled source files for building blocks for other software projects.
+
+For the examples afterwards, renderings for code listings and outputs will
+be presented, while the source `#code` chunks in Typst will be omitted
+(or partially shown when necessary).
+
+=== Using optional parameters for filenames and output rendering
+
+The example below demonstrates the use of the optional arguments `file` and
+`output-render` parameters for the `#code` function, used to specify
+the filename to be generated and the text-processing function for the output,
+respectively. The optional arguments appear in the parentheses following
+the `#code` keyword, before the code block itself. 
+``````typ
+#code(file:"hello.py", output-render: colorize-stdioe-output)[ ... ]
+``````
+#v(-1.5em) \
+For instance, above call to `#code` with these arguments appears as below
+in the rendered document.
+
+#code(file:"hello.py", output-render: colorize-stdioe-output)[```python
+import sys
+print("bye, Python, again", file=sys.stderr) 
+print("hello, world, again")
+```]
+
+The `#colorize-stdioe-output` function specified as the argument
+for the `output-render` parameter processes the plain text output,
+whose lines are prefixed by #qq(`O: `) and #qq(`E: `), into colorized output.
+It is a simple line-by-line text processor colorizing each line based on the prefix,
+in particular, colorizing text after prefix #qq(`E: `) in red.
+
+Users can write code chunks that output structured formats (e.g., JSON,
+Graphviz DOT, etc.) and provide corresponding `output-render` functions
+to render them appropriately using off-the-shelf packages from Typst universe.
+For example, one could write a code chunk that outputs a Graphviz DOT format
+describing a directed graph, as follows:
+
+#let digraph-output(content) = {
+  let lines = if content == "" { () } else { content.split("\n") }
+  digraph.render( lines.filter(line => line.starts-with("O: "))
+                       .map(line => line.slice(3))
+                       .join("\n")    )
+}
+
+// #code(output-render: raw)[```ghci
+#code(output-render: digraph-output)[```ghci
+import Data.List (intercalate)
+edges = [ "a"++show i++" -> b"++show j | i<-[1..3], j<-[1..4], i <= j ]
+putStrLn $ "digraph { " ++ intercalate "; " edges ++ " }"
+-- "O: digraph { rankdir=LR; a1 -> b1; ...; a3 -> b2; }" in plain text
+```]
+
+The `#digraph-output` function in used above is defined below,
+selecting only those lines starting with the prefix #qq(`O: `)
+and slicing off the prefix from each selected line:
+``````typ
+#import "@preview/diagraph:0.3.8" as digraph
+
+#let digraph-output(content) = {
+  let lines = if content == "" { () } else { content.split("\n") }
+  digraph.render( lines.filter(line => line.starts-with("O: "))
+                       .map(line => line.slice(3))
+                       .join("\n")    )
+}
+``````
+
+=== Multiple interleaving threads of code chunks
+We demonstrate two interleaving threads of code chunks.
+One is an interactive Haskell script (GHCi script) and the other is a Kotlin script.
+The code chunks actually appear in the order they appear as below,
+where Haskell and Kotlin code chunks are interleaved.
+#code(file: "hello.ghci")[```ghci
+greet :: String = "Hello"
+print $ length greet
+```]
+
+#code(output-render: colorize-stdioe-output)[```kts
+println( "Kotlin version ${KotlinVersion.CURRENT}" )
+val myPropNames = listOf( "os.name", "os.version", "java.vendor.version" )
+println( myPropNames.size )
+```]
+
+#code(file:"hello.ghci")[```ghci
+:info greet
+putStrLn $ greet ++ ", Haskell"
+```]
+
+#code(output-render: colorize-stdioe-output)[```kts
+println( myPropNames.map { System.getProperty(it) } )
+```]
+
+As you can see from above, the latter code chunks are referencing variables
+(`greet` and `myPropNames`) defined in earlier code chunks. This demonstrates
+that code chunks associated with different target source files (`hello.ghci`
+and `Sec003.kts`) may appear in an interleaved manner within a Typst document,
+because Braid is able to tangle code chunks correctly based on their associated
+file names.
+
+== Design
+
+
+
+= Benchmark results <sec-benchmark>
+
+#lorem(100)
+
+#lorem(100)
+
+#lorem(100)
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+
+= Related work <sec-rw>
+
+We discuss two notable related works, Org-babel and Calepin.
+Org-babel is most richly featured LP framework supporting most aspects of
+classic LP tools and computational notebooks, but designed for a specific editor,
+namely Emacs. Calepin, similarly to Braid, is an LP framework for Typst, but
+executes code chunks in stateful sessions, similarly to computational notebooks.
+
+== Org-babel <sec-rw-org-babel>
+
+Org-babel@schulte-2012-org-babel allows embedding and executing code blocks within org-mode documents
+in Emacs. It supports full range of weaving and tangling workflows in classic LP
+for a wide range of programming languages. In particular, Org-babel supports
+code chunk reuse within other code blocks by inline-expansion during tangling
+as in classic LP tools, such as WEB, CWEB, and NOWEB, discussed previously.
+Org-babel also allows interactive execution of code chunks and embedding of
+their execution results within the document text, as in computational notebooks.
+Moreover, it even allows embedding of those results within other code chunks.
+
+Notably, Org-babel is not a simple union of feature sets from classic LP and
+notebooks. It can be viewed as an extremely flexible mashup of features from 
+both stateless and stateful contexts of code chunks within an org-mode document.
+What we mean by stateful and stateless is whether an execution of 
+an individual code chunk depends on non-explicit environment (e.g, manual
+intervention of execution order, uncleared state from previous executions),
+which are not clearly specified by the LP script.
+More specifically, Org-babel allows users to
+#set enum(numbering: "(1)")
++ statelessly tangle multiple source files (as in NOWEB),
++ manage multiple stateful sessions (by launching several REPLs simultaneously),
++ execute code chunks in both stateless and stateful contexts, and
++ embed the execution results within both stateless and stateful contexts.
+#v(-2em) \
+In fact, combination of above features might corrupt the stateless
+nature of tangling because stateful results might leak into the "stateless"
+context, due to the last item (4) above.
+
+Thus, more caution is needed in Org-babel than other LP systems, due to
+the unrestricted flexibility over rich set of features. There are much
+more opportunities for unexpected interactions over the code chunks
+in an org-mode document, compared such opportunities in a single-session
+computational notebook. It is recommended to set up and follow guidelines
+to help ensure predictive and reproducible execution of code chunks,
+while developing org-mode documents.
+
+In contrast to the maximal approach of Org-babel, which tries to leverage all
+possible features and flexibilities, our approach in Braid is limited to
+stateless execution of code chunks, even for the "interactive" (or REPL) mode.
+Braid tangles code chunks in a stateless manner for both compilation and
+interactive executions (or REPL sessions). Braid tangles a batch script for
+an REPL session including all code chunks for that "session", and pipes
+the batch script into the REPL all at once. Then, the resulting output is
+post-processed into multiple pieces, one for each corresponding code chunk.
+
+The use of Org-babel is limited to Emacs. Although there are some ports
+(or clones) of Org-babel for other editors (e.g., Neovim and Visual Studio Code),
+those ports are not fully compatible with the original Org-babel,
+typically providing subset of the original Org-babel features in Emacs.
+They are essentially several different dialects of Org-babel, each with
+varying degrees of compatibility with the original Emacs implementation.
+Braid is compatible with any editor that has good support for Typst, and
+it is expected to provide a consistent experience across such editors
+because it relies solely on Typst syntax, as being a Typst package with
+external build support.
+
+== Calepin <sec-rw-org-calepin>
+
+Calepin@calepin is another literate programming framework in Typst that focuses on
+integrating code execution within text documents. It is designed to provide
+a seamless experience for literate programming in Typst. It has similar goals
+as Braid but differs in two aspects.
+
+First, it is based on stateful sessions for code execution, more close the
+execution model of computational notebooks. Unlike most notebooks, Calepin
+is able to maintain several independent stateful sessions for code execution,
+but per kernel basis. That is, one Calepin document can maintain one session
+per kernel, but not many different sessions for the same kernel. In our
+opinion, this is a design choice for being stateful, which needs to maintain
+sessions alive while authoring the Calepin document. Allowing unlimited
+number of live sessions might lead to resource contention. This is different
+from Braid, which can virtually simulate multiple independent sessions for
+the same language by specifying different source filenames (e.g., `s1.kts` and
+`s2.kts`, or `s1.ghci` and `s2.ghci`) over code chunks, to be executed batch-wise
+for each tangled source rather than step-wise for each code chunk.
+Org-babel also support multiple sessions directly, allowing users to specify
+different session names for code chunks.
+
+Second, Calepin emphasizes tight integration of code execution within the document
+itself, rather than relying on conventional software development workflow.
+To achieve this, it has a dedicated execution environment (CLI or VS Code ext.),
+which orchestrates both execution state of the code chunks and also rendering of
+the document via Typst. The Calepin execution environment directly manages
+execution of Python, R, Bash, and some diagram markups (e.g., Mermaid,
+Graphviz, etc.). For other languages, it relies on Jupyter kernel API for
+execution. This execution mechanism enables a more interactive and immediate
+feedback loop and better integration with Jupyter ecosystem. But its language
+support is limited by Jupyter kernel availability. In contrast,
+Braid relies on conventional source files tangled for batch execution,
+separating the duty of code execution from document rendering. In Braid,
+makefiles handle the duties corresponding to the Calepin CLI, managing
+source code updates and re-execution of those updated source codes.
+As execution and document rendering is less tightly coupled in Braid, more
+flexible approach for orchestrating the code execution is possible, without
+being constrained to specific execution environments such as Jupyter kernels.
+
+
+= Conclusion and future work <sec-conclusion>
+
+TODO
+
+Our current implementation of Braid, at the point of writing this paper,
+is based on codly version 1.3.0. We plan to migrate to more recent
+major release of codly version 2.0.0.
+
+#set bibliography(style: "elsevier-vancouver", title: [References])
+#bibliography("references.bib")
+
+
+#pagebreak()
+#show: appendix
+#v(-2em) \
+#text(size: 18pt)[*Appendix*]
+
+= Braid setup <app-setup>
+
+This appendix provides detailed instructions for configuring Braid in a Typst document.
+
+#lorem(30)
+
+= Makefile <app-makefile>
+
+#codly2.new(raw(read("Makefile"), block: true, lang: "make"))
+
+
+#pagebreak()
+
+
+= Appendix Nothing Scrap <app-nothing-scrap>
+
+
+
+#code(file:"helloagain.py")[```python
 print("Hello, Python!")
 ```]<rrrr>
 
@@ -387,9 +694,6 @@ hello_world :- write('hello, Prolog'), nl.
 ?- hello_world.
 ```]
 
-== Design
-
-TODO @voynov-2026-typst.
 
 
 Braid is a literate programming (LP, afterwards) framework in Typst
@@ -445,95 +749,4 @@ Weaving is fully integrated within Typst because Typst is a fully-featured types
 // which handles "weave" natively but delegates "tangle" to
 // external processes, Braid can extract non-literate source files directly from Typst scripts via Typst queries.
 // 
-
-
-
-
-////////////////////////////////////////////////////////////////////////////////
-
-= Related work <sec-rw>
-
-== Org babel <sec-rw-org-babel>
-
-Org babel allows embedding and executing code blocks within org-mode documents
-in Emacs. It supports full range of weaving and tangling workflows in classic LP
-for a wide range of programming languages. In particular, Org babel supports
-code chunk reuse within other code blocks by inline-expansion during tangling
-as in classic LP tools, such as WEB, CWEB, and NOWEB, discussed previously.
-Org babel also allows interactive execution of code chunks and embedding of
-their execution results within the document text, as in computational notebooks.
-Moreover, it even allows embedding of those results within other code chunks.
-
-Notably, org babel is not a simple union of feature sets from classic LP and
-notebooks. It can be viewed as an extremely flexible mashup of features from 
-both stateless and stateful contexts of code chunks within an org-mode document.
-What we mean by stateful and stateless is whether an execution of 
-an individual code chunk depends on non-explicit environment (e.g, manual
-intervention of execution order, uncleared state from previous executions),
-which are not clearly specified by the LP script.
-More specifically, org babel allows users to
-+ statelessly tangle multiple source files (as in NOWEB),
-+ manage multiple stateful sessions (by launching several REPLs simultaneously),
-+ execute code chunks in both stateless and stateful contexts, and
-+ embed the execution results within both stateless and stateful contexts.
-#v(-2em) \
-In fact, combination of above features might corrupt the stateless
-nature of tangling because stateful results might leak into the "stateless"
-context, due to the last item (4) above.
-
-Thus, more caution is needed in org babel than other LP systems, due to
-the unrestricted flexibility over rich set of features. There are much
-more opportunities for unexpected interactions over the code chunks
-in an org-mode document, compared such opportunities in a single-session
-computational notebook. It is recommended to set up and follow guidelines
-to help ensure predictive and reproducible execution of code chunks,
-while developing org-mode documents.
-
-In contrast to the maximal approach of org babel, which tries to leverage all
-possible features and flexibilities, our approach in Braid is limited to
-stateless execution of code chunks, even for the "interactive" (or REPL) mode.
-Braid tangles code chunks in a stateless manner for both compilation and
-interactive executions (or REPL sessions). Braid tangles a batch script for
-an REPL session including all code chunks for that "session", and pipes
-the batch script into the REPL all at once. Then, the resulting output is
-post-processed into multiple pieces, one for each corresponding code chunk.
-
-The use of org babel is limited to Emacs. Although there are some ports
-(or clones) of org babel for other editors (e.g., Neovim and Visual Studio Code),
-those ports are not fully compatible with the original org babel,
-typically providing subset of the original org babel features in Emacs.
-Braid is compatible with any editor that has good support for Typst,
-expected to provide a consistent experience across such editors.
-
-
-== Calepin <sec-rw-org-calepin>
-
-Calepin is another literate programming framework that focuses on integrating code execution within text documents.
-
-https://share.google/aimode/LXBQ5FUei51MajhfK 여러 LP시스템들에 대한 비교
-
-
-= Benchmark results <sec-benchmark>
-
-#lorem(100)
-
-#lorem(100)
-
-#lorem(100)
-
-
-
-
-
-= Section
-
-#lorem(100)
-
-#lorem(100)
-
-
-= Conclusion and Future Work
-
-#set bibliography(style: "elsevier-vancouver", title: [References])
-#bibliography("references.bib")
 

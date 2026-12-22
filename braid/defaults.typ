@@ -3,7 +3,7 @@
 #let default-lang-configs = (
   python: (
     ext: "py",
-    join-line-start: "print('" + snippet-break-str + "') # ",
+    join-line-start: "import time; time.sleep(0.0001); print('" + snippet-break-str + "'); time.sleep(0.0001); del time # ",
     interactive: src => "python3 " + src,
     compile: none
   ),
