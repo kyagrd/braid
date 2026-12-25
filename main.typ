@@ -10,8 +10,9 @@
 #import "@preview/elsearticle:3.1.0": *
 // #import "@preview/presio:0.1.0": *
 // #import "@preview/finite:0.5.1": automaton
-#import "@preview/diagraph:0.3.8" as digraph
+#import "@preview/diagraph:0.3.8" as diagraph
 #import "@preview/xarrow:0.4.0": xarrow
+#import "@preview/cetz:0.5.3": canvas, draw
 
 #import "@preview/codly:2.0.0" as codly2
 #import "@preview/codly-languages:0.1.10": codly-languages
@@ -170,8 +171,8 @@ two distinct traditions:
 #emph[computational notebooks] for exploratory interactive execution.
 
 Classic LP tools (@sec-bg-classic) support the extraction of ordinary
-(non-literate) source codes from the code chunks in literate programs, but
-execution of the extracted codes remains a separate concern. The execution
+(non-literate) source code from the code chunks in literate programs, but
+execution of the extracted code remains a separate concern. Execution
 can be handled separately by conventional programming language systems (e.g.,
 compilers, interpreters, or runtime environments) for software development.
 As such, classic LP tools do not typically provide capabilities for
@@ -179,7 +180,7 @@ executing extracted code or weaving execution results back
 into the document generation process. Classic LP tools were designed
 to produce print-quality documents and to extract source code for
 building software in a conventional development workflow,
-from the single source of truth.
+both from a single source of truth.
 
 Computational notebooks (@sec-bg-notebooks) facilitate interactive exploration
 by rendering execution results alongside the code cells within the document
@@ -188,14 +189,14 @@ from LP scripts, the interactive document itself is both the medium for
 writing code and the (non-conventional) environment for executing the code.
 Systems for computational notebooks may provide such interactive
 execution environments for programming languages without REPL (or top-level,
-interactive mode, language shell) support in their conventional execution
+interactive mode, or language shell) support in their conventional execution
 environments. They may also provide alternative execution environments for
 languages already equipped with conventional REPLs, with some additional
 features better suited for interactive exploration. They are not designed for
 developing modules for conventional software development, but for using
 already developed modules to demonstrate results or to explore problems.
 Print-quality layout is not the primary focus of computational notebooks either.
-Support for print-quality layout is typically an afterthought process of
+Support for print-quality layout is typically an afterthought, achieved by
 converting the original interactive format into a typesetting format.
 
 #figure(
@@ -227,9 +228,9 @@ as summarized in Table @tbl-compareLP.
 More specifically, our framework "Braid" aims to provide:
 #[ #set enum(numbering: "(1)")
  + transparent handling of code execution using standard language tools,
- + primary support for authoring print-quality document format (e.g., PDF), 
+ + primary support for authoring documents in print-quality formats (e.g., PDF),
  + feeding back execution results into the generated document, and
- + user experience of interactive exploration akin to computational notebooks.
+ + an interactive exploration experience akin to computational notebooks.
 ] #v(-2em)\
 Braid naturally provides (1) and (2) from above, because it is essentially
 a classic LP framework with additional features for (3).
@@ -245,10 +246,10 @@ the key aspects outlined above. Usage examples and further details on the design
 and implementation of Braid are presented in @sec-braid. 
 
 
-The performance bottleneck in existing LP frameworks to produce print-quality documents
-often lies in two aspects: first in the conversion into a typesetting format,
-and second in the frequent need for full-document wide compilation of
-typesetting layouts even for reflecting small changes. Both classic LP tools
+The performance bottlenecks in producing print-quality documents with existing
+LP frameworks often lie in two areas: conversion into a typesetting format and
+the frequent need to recompile the entire document layout even for small changes.
+Both classic LP tools
 and computational notebooks face challenges in this regard. In both kinds of
 systems, typesetting markup is a separate layer derived from the LP script
 or the notebook format, for instance, #v(-.6em)
@@ -261,13 +262,13 @@ or the notebook format, for instance, #v(-.6em)
   PDF.
 #v(-1.5em) \
 In contrast, a Typst script using our Braid package serves as both an LP script
-and a typesetting markup, eliminating the need for a new syntax for weaving 
-or extra conversion layers between LP script and typesetting markup.  #v(-1em)
+and typesetting markup, eliminating the need for a new syntax for weaving
+or extra conversion layers between the LP script and typesetting markup.  #v(-1em)
 - Braid (written in Typst)$quad xarrow(#h(4em)"incremental"#h(4em)) quad$ PDF
 #v(-2em) \
 Users can continue to enjoy the full support from
 the Typst ecosystem @voynov-2026-typst including incremental compilation,
-real-time preview, and editor specific extensions (or plug-ins) for Typst,
+real-time preview, and editor-specific extensions (or plug-ins) for Typst,
 while using Braid. Benchmark results demonstrating the performance advantage of
 Braid, in comparison to existing LP frameworks, are presented in @sec-benchmark.
 
@@ -285,7 +286,7 @@ source files. Tangling can be considered as a macro system much more
 sophisticated than the C preprocessor. Weaving refers to the process of
 combining code chunks and text from the LP script into a coherent document.
 The belief behind LP is that the programmer's intent is better conveyed when
-the text conveying the intent leads a chunk of code implementing that intent.
+explanatory text precedes the code chunk that implements it.
 Therefore, it was important for classic LP tools to support sophisticated
 tangling features to flexibly organize
 code chunks. Such tangling features enable programmers to write LP scripts
@@ -304,9 +305,9 @@ tangle code chunks into multiple C source files. NOWEB is a language-agnostic
 LP tool that allows tangling code chunks for any programming language, possibly
 several different languages in a single LP script. Its design is simpler than
 its two predecessors in both aspects of "tangle" and "weave". More specifically,
-it avoids language specific tangling features by design, and it delegates
+it avoids language-specific tangling features by design, and it delegates
 much of the weaving responsibilities to typesetting/rendering systems
-(e.g., LaTeX, HTML, etc.).
+(e.g., LaTeX and HTML).
 
 == Computational notebooks <sec-bg-notebooks>
 
@@ -320,15 +321,15 @@ This tight feedback loop has made computational notebooks
 particularly valuable for data analysis, scientific computing,
 and educational purposes.
 
-Some popular notebook related systems include IPython@perez-granger-2007-ipython,
+Some popular notebook-related systems include IPython@perez-granger-2007-ipython,
 Jupyter@jupyter-2016, and Quarto@quarto-2024. IPython pioneered
 the interactive shell experience with features including tab completion,
 inline help, and magic commands that enhance the interactive workflow,
 which later influenced the design of Jupyter notebooks.  Jupyter provides
-a language-agnostic kernel architecture that is able to support wide range of
+a language-agnostic kernel architecture that is able to support a wide range of
 programming languages, other than Python, through various kernel implementations.
 Quarto tightly integrates notebooks with Markdown documents, making notebooks
-friendly for version control and enabling systematic processing of producing
+friendly for version control and enabling systematic generation of
 output formats including HTML and PDF. These systems demonstrate how
 computational notebooks have become essential tools for exploratory
 data analysis and scientific research.
@@ -337,16 +338,16 @@ However, notebooks present certain limitations in the context of conventional
 software development. Configuring notebooks for specific environments can be
 challenging due to their execution cores (such as Jupyter kernels), which are
 often statically tied to specific versions of the language and libraries.
-Extra burden of crafting specialized builds for such cores may be required
-in order to exactly match the configurations of conventional software projects.
+Crafting specialized builds for such cores may impose an additional burden
+when matching the configurations of conventional software projects exactly.
 Additionally, the stateful nature of notebooks can sometimes lead to fragile
-results, especially when code cells are manually executed out-of-order, which
-makes them difficult to track and reproduce their computation results. 
+results, especially when code cells are manually executed out of order, making
+their computational results difficult to track and reproduce.
 
 = Braid <sec-braid>
 
 Here, we first show examples of how to use Braid and
-then discuss the design of Braid.
+then discuss the design and implementation of Braid.
 
 == Usage examples
 After the setup (see appendix @app-setup for details), chunks of code can be
@@ -383,17 +384,17 @@ print("bye, Python", file=sys.stderr)
 print("hello, world")
 ```]
 #v(-1em) \
-Output from standard output and error streams are prefixed with 
-#qq[`O: `] and #qq[`E: `] respectively.
+Output from standard output and error streams is prefixed with
+#qq[`O: `] and #qq[`E: `], respectively.
 The default filename for code chunks is provided as `Sec###` according to
 the section number, followed by the suffix configured by Braid, which is
 "`py`" for `python` raw blocks inside `#code`.
 
-We briefly overview the mechanism for source tangling and output feedback.
+We briefly describe the mechanism for source tangling and output feedback.
 The top-level makefile provided with the Braid package handles the generation of
 source files and their executed outputs in the `_build` directory. The two
-code chunks above are tangled together as `_build/Sec003.py` and its executed
-output saved as `_build/Sec003.py-output`, whose content are shown below.
+code chunks above are tangled together as `_build/Sec003.py`, and their execution
+output is saved as `_build/Sec003.py-output`. Their contents are shown below.
 Notably, the line numbers for the two code chunks above are exactly preserved
 in the tangled source file, which helps in correlating compiler output messages
 with the corresponding code lines directly on the rendered document, as well
@@ -404,23 +405,23 @@ as on the tangled source files themselves.
 
 In turn, the plain text output file is sliced into pieces
 (`_build/Sec003.py-output.00` and `_build/Sec003.py-output.01`)
-at the separator line including `"==== snippet break ===="`, each of which is
+at the separator line containing `"==== snippet break ===="`. Each piece is
 then included in the rendered document as a separate output block after
-each corresponding code chunk. The default location for the tangled source and
+the corresponding code chunk. The default location for the tangled source files and
 their output files is the `_build` directory, which may be configured to other
 locations as desired by the user. From this `_build` directory, users may build
 and run the generated source files or analyze their outputs, independently of
 the original Braid document written in Typst, opening up possibilities for
-reusing the tangled source files for building blocks for other software projects.
+reusing the tangled source files as building blocks for other software projects.
 
-For the examples afterwards, renderings for code listings and outputs will
+For the following examples, rendered code listings and outputs will
 be presented, while the source `#code` chunks in Typst will be omitted
 (or partially shown when necessary).
 
 === Using optional parameters for filenames and output rendering
 
-The example below demonstrates the use of the optional arguments `file` and
-`output-render` parameters for the `#code` function, used to specify
+The example below demonstrates the optional `file` and
+`output-render` parameters of the `#code` function, used to specify
 the filename to be generated and the text-processing function for the output,
 respectively. The optional arguments appear in the parentheses following
 the `#code` keyword, before the code block itself. 
@@ -428,7 +429,7 @@ the `#code` keyword, before the code block itself.
 #code(file:"hello.py", output-render: colorize-stdioe-output)[ ... ]
 ``````
 #v(-1.5em) \
-For instance, above call to `#code` with these arguments appears as below
+For instance, the above call to `#code` with these arguments appears as follows
 in the rendered document.
 
 #code(file:"hello.py", output-render: colorize-stdioe-output)[```python
@@ -440,37 +441,39 @@ print("hello, world, again")
 The `#colorize-stdioe-output` function specified as the argument
 for the `output-render` parameter processes the plain text output,
 whose lines are prefixed by #qq(`O: `) and #qq(`E: `), into colorized output.
-It is a simple line-by-line text processor colorizing each line based on the prefix,
-in particular, colorizing text after prefix #qq(`E: `) in red.
+It is a simple line-by-line text processor that colorizes each line based on its
+prefix, in particular, coloring text after the prefix #qq(`E: `) red.
 
-Users can write code chunks that output structured formats (e.g., JSON,
-Graphviz DOT, etc.) and provide corresponding `output-render` functions
-to render them appropriately using off-the-shelf packages from Typst universe.
-For example, one could write a code chunk that outputs a Graphviz DOT format
+Users can write code chunks that output structured formats (e.g., JSON
+and Graphviz DOT) and provide corresponding `output-render` functions
+to render them appropriately using off-the-shelf packages from the Typst universe.
+For example, one could write a code chunk that outputs a graph in Graphviz DOT format
 describing a directed graph, as follows:
 
-#let digraph-output(content) = {
+#let diagraph-output(content) = {
   let lines = if content == "" { () } else { content.split("\n") }
-  digraph.render( lines.filter(line => line.starts-with("O: "))
+  diagraph.render( lines.filter(line => line.starts-with("O: "))
                        .map(line => line.slice(3))
                        .join("\n")    )
 }
 
 // #code(output-render: raw)[```ghci
-#code(output-render: digraph-output)[```ghci
+#code(output-render: diagraph-output)[```ghci
 import Data.List (intercalate)
 edges = [ "a"++show i++" -> b"++show j | i<-[1..3], j<-[1..4], i <= j ]
 putStrLn $ "digraph { " ++ intercalate "; " edges ++ " }"
 -- "O: digraph { rankdir=LR; a1 -> b1; ...; a3 -> b2; }" in plain text
 ```]
 
-The `#digraph-output` function in used above is defined below,
-selecting only those lines starting with the prefix #qq(`O: `)
-and slicing off the prefix from each selected line:
+The `#diagraph-output` function used above is defined below.
+It selects only those lines starting with the prefix #qq(`O: `), removes
+the prefix from each selected line, and feeds the resulting string
+to the `#diagraph.render` function from the `diagraph` package available in
+the Typst universe.
 ``````typ
-#import "@preview/diagraph:0.3.8" as digraph
+#import "@preview/diagraph:0.3.8" as diagraph
 
-#let digraph-output(content) = {
+#let diagraph-output(content) = {
   let lines = if content == "" { () } else { content.split("\n") }
   digraph.render( lines.filter(line => line.starts-with("O: "))
                        .map(line => line.slice(3))
@@ -481,8 +484,8 @@ and slicing off the prefix from each selected line:
 === Multiple interleaving threads of code chunks
 We demonstrate two interleaving threads of code chunks.
 One is an interactive Haskell script (GHCi script) and the other is a Kotlin script.
-The code chunks actually appear in the order they appear as below,
-where Haskell and Kotlin code chunks are interleaved.
+The code chunks appear below in their original order, with Haskell and Kotlin
+chunks interleaved.
 #code(file: "hello.ghci")[```ghci
 greet :: String = "Hello"
 print $ length greet
@@ -503,16 +506,317 @@ putStrLn $ greet ++ ", Haskell"
 println( myPropNames.map { System.getProperty(it) } )
 ```]
 
-As you can see from above, the latter code chunks are referencing variables
+As shown above, the later code chunks reference variables
 (`greet` and `myPropNames`) defined in earlier code chunks. This demonstrates
 that code chunks associated with different target source files (`hello.ghci`
 and `Sec003.kts`) may appear in an interleaved manner within a Typst document,
 because Braid is able to tangle code chunks correctly based on their associated
 file names.
 
-== Design
+== Design and implementation
+
+Braid is a literate programming framework designed to support 
+code chunks spanning multiple source files in
+possibly several different programming languages, as demonstrated
+in the previous examples. The most notable aspect of Braid is that there is
+virtually no extra layer for code execution, other than concatenating
+code chunks that belong to the same source file, which can be executed
+exactly the same way using conventional language compilers and runtimes.
+We refer to this property as "stateless execution" in Braid,
+in contrast to "stateful sessions" maintained by traditional REPLs and
+computational notebooks. 
+
+=== What Braid is not
+
+We clarify three points about what Braid is not:
+not a macro system, not a polyglot execution environment, and not a build system.
+
+Braid does not aim to be a full-fledged macro system or a source code preprocessor.
+Braid's tangling mechanism is much simpler than those of classic LP tools.
+Braid does not intend to support plugging one code chunk into another.
+The support for inline functions or other macro-like features in modern
+programming languages makes it less necessary to rely on such macro-like features
+of external tools. Braid also does not aim to support out-of-order
+code chunk layout, because it complicates the execution flow, which
+classic LP tools did not have to consider. An ideal approach to separating
+execution order from the order of appearance in the source code is to use
+abstractions provided by the programming language, such as subroutines,
+functions, objects, or modules.
+
+Braid is not a polyglot execution environment, which refers to a particular
+style of computational notebook environment that supports data flow across
+code cells of multiple programming languages within the same document.
+Code chunks from multiple source files in different languages may
+be interleaved with each other in a Braid document. However, each file is
+an independent execution unit, in keeping with the standard
+execution environments of conventional language systems. That is,
+Braid does not support direct interaction between the execution results of
+code chunks and code chunks from different source files, even when they are
+written in the same programming language. If needed, users may use other
+external methods for inter-session information sharing, such as files, databases,
+or process/network communication.
+
+Braid does not aim to be a full-fledged build system. It does not manage
+dependencies between source files or schedule their build/execution order.
+Say source file-A stores data in the file system to be read
+by another source file-B. To ensure that both files execute with the
+most recent code and data, file-B must execute after file-A, and it is also
+desirable to re-execute file-B when file-A or its output changes.
+However, Braid does not automatically enforce execution order or
+build processes based on such dependencies between different source files.
+What Braid does provide in this regard is prioritizing the processing of modules
+(e.g., `*.kt` files for Kotlin, `*.hs` files for Haskell) over interactive
+scripts (e.g., `*.kts` files for Kotlin, `*.ghci` files for Haskell), because
+interactive scripts can import modules but not the other way around.
+
+=== Implementation of key features
+
+Key features of Braid include code chunk rendering, tangling, code execution,
+and weaving documents that include execution results. These features have
+been demonstrated by the basic example in the previous subsection.
+Figure @fig-basic-workflow summarizes the workflow of the basic example,
+showing how these key features of Braid are organized. For simplicity of
+illustration, `X.py` is used as a placeholder for the actual source file name.
+
+Rendering of code chunks in Braid is based on the `codly` package.
+Syntax highlighting for raw blocks in Typst, surrounded by triple backticks,
+is directly handled by the core of Typst without any additional packages.
+Codly provides systematic configurations useful for code listing via raw blocks.
+Such configurations include associations between new language identifiers and
+specific syntax highlighting rules, line numbering, and other customizations
+to the appearance of code listings.
+
+Tangling of code chunks into source files is handled by Typst queries,
+which can be understood as traversing the syntax tree compiled from
+the Typst document. More specifically, Braid uses metadata in Typst
+to record information about code chunks, which can be queried later
+for tangling. There are three types of metadata involved, which are tagged as
+`<meta:code-snippet>`, `<meta:code-file>`, and `<meta:dirty-file>` in Braid.
+Metadata in Typst are part of the abstract syntax tree, but with no preset
+`#show` rules for rendering.
+
+Firstly, the `#code` function from Braid emits basic metadata tagged
+as `<meta:code-snippet>` for each code chunk, alongside rendering its content
+using codly. There is one metadata instance for each code chunk.
+We assume all code chunks in a Braid document are static content,
+not generated dynamically by Typst macros or other runtime mechanisms
+(e.g., execution or macro processing of other code chunks).
+
+Secondly, a mutable dictionary managing per-file information, tagged as `<meta:code-file>`, is assembled from the basic metadata for each code chunk.
+One important piece of information managed by this dictionary is the hash value of
+each file's content, indicated as $"hash"_T$ in Figure @fig-basic-workflow.
+This dictionary is to be queried from outside the Typst document, in order to
+export the file content as an actual source file in the `_build` directory. 
+
+Lastly, Braid maintains a list of dirty files, tagged as `<meta:dirty-file>`,
+that have been modified since the last tangling. We determine this by comparing hash values
+from the dictionary above ( $"hash"_T$ ) with the hash values from the actual
+source files exported to the `_build` directory ( $"hash"_S$ ). In Braid, we
+reference a designated JSON file as the source of truth for information about
+the actual source files including the hash values of their content. This is
+because Typst itself is not allowed to freely access the file system to
+verify the existence of those exported source files.
+
+Due to Typst's sandboxing principle, neither direct access to the file system 
+nor anything like TeX's `--shell-escape` mode is allowed. Instead, there are
+designated input mechanisms to provide a statically predetermined list of files
+to be `#read` within the Typst document. Typst does not directly allow
+a "try reading a file path if it exists" strategy, because
+the abstract syntax tree for rendering becomes dependent on the state of
+the external file system, which is not part of an explicitly specified
+input configuration for Typst. We follow the idiomatic workaround of having
+a JSON file, which contains information about the files in the `_build` directory,
+as an explicitly configured input to Typst. External utilities, not Typst,
+generate this JSON file, which includes the hash values for the source files
+in the `_build` directory. Then, Typst can `#read` contents of the files listed
+in the JSON file, whose existence is already checked by external utilities.
+
+For each item listed in the dirty file metadata, tagged as `<meta:dirty-file>`,
+the workflow in Figure @fig-basic-workflow is initiated.
+The initiation condition for this workflow is illustrated as
+$"hash"_T != "hash"_S$, which indicates that the content of the source file
+residing inside a Braid document is different from the content of
+the corresponding source file in the `_build` directory.
+Exactly those files are considered dirty, and the workflow needs to be initiated
+for each of them.
+Only a few files, most often just one or two, would become dirty at a time
+in typical usage scenarios for a Braid document. Unless there is a need for
+broader changes (e.g., a change of coding conventions or major refactoring), a user would typically
+monitor output for updates in a few code chunks at a time.
 
 
+#figure(
+  canvas({
+    import draw: *
+    
+    // Sizing based on content
+    let box-h = 0.5
+    let font-size = 8.5pt
+    let v-center = 1.5
+    
+    // X positions with much wider spacing
+    let x0 = -1.5     // code-chunk.0/1 moved further left
+    let x1 = 3.15     // X.py (1.5x tangle arrow)
+    let x2 = 5.79     // X.py-output (compressed execute arrow to 3/5)
+    let x3 = 8.91     // outputs (right side) - adjusted accordingly
+    
+    // Box widths based on content
+    let bw-chunk = 2.8    // code-chunk.0/1 (further enlarged by ~1.5 char width)
+    let bw-other = 1.2    // other boxes (X.py only)
+    
+    // Junction point where code-chunks meet (Y-shaped)
+    let junction-x = 1.9
+    let junction-y = v-center + 0.25
+    
+    // Draw boxes with appropriate widths
+    rect((x0, v-center + 0.5), (x0 + bw-chunk, v-center + 1.0), stroke: 0.5pt, fill: rgb("f0f0f0"))
+    content((x0 + bw-chunk / 2, v-center + 0.75), anchor: "center", text(size: 5.5pt, `code-chunk.00`))
+    
+    rect((x1, v-center), (x1 + bw-other, v-center + 0.5), stroke: 0.5pt, fill: rgb("f0f0f0"))
+    content((x1 + bw-other / 2, v-center + 0.25), anchor: "center", text(size: 5.5pt, `X.py`))
+    
+    rect((x2, v-center), (x2 + 2.4, v-center + 0.5), stroke: 0.5pt, fill: rgb("f0f0f0"))
+    content((x2 + 1.2, v-center + 0.25), anchor: "center", text(size: 5.5pt, `X.py-output`))
+    
+    // Bottom tier: code-chunk.1
+    rect((x0, v-center - 0.5), (x0 + bw-chunk, v-center), stroke: 0.5pt, fill: rgb("f0f0f0"))
+    content((x0 + bw-chunk / 2, v-center - 0.25), anchor: "center", text(size: 5.5pt, `code-chunk.01`))
+    
+    // Right side outputs (enlarged width)
+    rect((x3, v-center + 0.5), (x3 + 3.1, v-center + 1.0), stroke: 0.5pt, fill: rgb("f0f0f0"))
+    content((x3 + 1.55, v-center + 0.75), anchor: "center", text(size: 5.5pt, `X.py-output.00`))
+    
+    rect((x3, v-center - 0.5), (x3 + 3.1, v-center), stroke: 0.5pt, fill: rgb("f0f0f0"))
+    content((x3 + 1.55, v-center - 0.25), anchor: "center", text(size: 5.5pt, `X.py-output.01`))
+    
+    // Forward flow arrows with arrow heads
+    let arrow-mark = (end: "straight", fill: black)
+    
+    // Y-shaped convergence: code-chunk.0 and code-chunk.1 -> junction with tangle
+    // Line from code-chunk.0 to junction
+    line((x0 + bw-chunk, v-center + 0.75), (junction-x, junction-y), stroke: 0.5pt)
+    
+    // Line from code-chunk.1 to junction
+    line((x0 + bw-chunk, v-center - 0.25), (junction-x, junction-y), stroke: 0.5pt)
+    
+    // Arrow from junction to X.py with tangle label
+    line((junction-x, junction-y), (x1, v-center + 0.25), stroke: 0.5pt, mark: arrow-mark)
+    content((junction-x + 0.4, v-center + 0.5), anchor: "center", text(size: 8pt, [tangle]))
+    
+    // X.py to X.py-output with execute label
+    line((x1 + bw-other, v-center + 0.25), (x2, v-center + 0.25), stroke: 0.5pt, mark: arrow-mark)
+    content(((x1 + bw-other + x2) / 2, v-center + 0.5), anchor: "center", text(size: 8pt, [execute]))
+    
+    // X.py-output to outputs
+    line((x2 + 2.4, v-center + 0.5), (x3, v-center + 0.75), stroke: 0.5pt, mark: arrow-mark)
+    line((x2 + 2.4, v-center), (x3, v-center - 0.25), stroke: 0.5pt, mark: arrow-mark)
+    
+    // Feedback arrows - orthogonal paths (right → up → left → down → target)
+    // output.0 -> code-chunk.0 bottom
+    line((x3 + 3.1, v-center + 0.75), (x3 + 3.8, v-center + 0.75), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"))
+    line((x3 + 3.8, v-center + 0.75), (x3 + 3.8, v-center + 1.8), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"))
+    line((x3 + 3.8, v-center + 1.8), (x0 - 0.5, v-center + 1.8), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"))
+    line((x0 - 0.5, v-center + 1.8), (x0 - 0.5, v-center + 0.35), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"))
+    line((x0 - 0.5, v-center + 0.35), (x0 + 0.7, v-center + 0.35), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"), mark: arrow-mark)
+    
+    // output.1 -> code-chunk.1 bottom (counter-clockwise upward loop)
+    line((x3 + 3.1, v-center - 0.25), (x3 + 4.3, v-center - 0.25), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"))
+    line((x3 + 4.3, v-center - 0.25), (x3 + 4.3, v-center + 2.5), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"))
+    line((x3 + 4.3, v-center + 2.5), (x0 - 1.0, v-center + 2.5), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"))
+    line((x0 - 1.0, v-center + 2.5), (x0 - 1.0, v-center - 0.65), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"))
+    line((x0 - 1.0, v-center - 0.65), (x0 + 0.7, v-center - 0.65), stroke: (paint: black, thickness: 0.5pt, dash: "dashed"), mark: arrow-mark)
+    
+    // Feedback labels
+    content(((x3 + x0) / 2, v-center + 2.0), anchor: "center", text(size: 8pt, [feedback]))
+    content(((x3 + x0) / 2, v-center + 2.7), anchor: "center", text(size: 8pt, [feedback]))
+    
+    // Downward arrows for hashT and hashS (simple line-based arrows)
+    let arrow-width = 0.6  // spacing between vertical lines (| |)
+    let arrow-offset = 0.25  // move down by half the box height
+    
+    // Arrow for hashT and hashS (same start height)
+    let arrow-start-y = v-center - arrow-offset
+    
+    // Arrow for hashT - positioned at tangle's t location (adjusted left)
+    let hash-t-x = junction-x  // move left so t is at arrow center
+    let hash-t-end-y = v-center - 1.2 - arrow-offset
+    let hash-t-mid-y = hash-t-end-y + 0.3
+    
+    // Vertical lines for hashT shaft (| |) - same start height as hashS
+    line((hash-t-x - arrow-width/2, arrow-start-y), (hash-t-x - arrow-width/2, hash-t-mid-y), stroke: 0.5pt)
+    line((hash-t-x + arrow-width/2, arrow-start-y), (hash-t-x + arrow-width/2, hash-t-mid-y), stroke: 0.5pt)
+    
+    // V shape for hashT: sline midpoints meet vertical line endpoints (narrower V)
+    // Left line midpoint at (x - w/2, mid-y), so start point is (x - w, 2*mid-y - end-y)
+    line((hash-t-x - arrow-width, 2*hash-t-mid-y - hash-t-end-y), (hash-t-x, hash-t-end-y), stroke: 0.5pt)
+    // Right line midpoint at (x + w/2, mid-y), so start point is (x + w, 2*mid-y - end-y)
+    line((hash-t-x + arrow-width, 2*hash-t-mid-y - hash-t-end-y), (hash-t-x, hash-t-end-y), stroke: 0.5pt)
+    
+    // Arrow for hashS
+    let hash-s-x = x1 + bw-other / 2
+    let hash-s-end-y = v-center - 1.2 - arrow-offset
+    let hash-s-mid-y = hash-s-end-y + 0.3
+    
+    // Vertical lines for hashS shaft (| |)
+    line((hash-s-x - arrow-width/2, arrow-start-y), (hash-s-x - arrow-width/2, hash-s-mid-y), stroke: 0.5pt)
+    line((hash-s-x + arrow-width/2, arrow-start-y), (hash-s-x + arrow-width/2, hash-s-mid-y), stroke: 0.5pt)
+    
+    // V shape for hashS: sline midpoints meet vertical line endpoints (narrower V)
+    // Left line midpoint at (x - w/2, mid-y), so start point is (x - w, 2*mid-y - end-y)
+    line((hash-s-x - arrow-width, 2*hash-s-mid-y - hash-s-end-y), (hash-s-x, hash-s-end-y), stroke: 0.5pt)
+    // Right line midpoint at (x + w/2, mid-y), so start point is (x + w, 2*mid-y - end-y)
+    line((hash-s-x + arrow-width, 2*hash-s-mid-y - hash-s-end-y), (hash-s-x, hash-s-end-y), stroke: 0.5pt)
+    
+    // hashT and hashS labels with ellipse borders and subscripts
+    // Move down 0.1 from arrow to create spacing
+    let ellipse-offset = 0.1
+    let ellipse-y = v-center - 1.5 - arrow-offset - ellipse-offset
+    
+    // hashT with ellipse border (wider horizontal ellipse for text) - made larger
+    circle((hash-t-x, ellipse-y), radius: (0.6, 0.3), stroke: 0.5pt, fill: none)
+    content((hash-t-x, ellipse-y), anchor: "center", text(size: 8pt, $"hash"_T$))
+    
+    // Inequality symbol between hashT and hashS
+    content(((hash-t-x + hash-s-x) / 2, ellipse-y), anchor: "center", text(size: 12pt, $≠$))
+    
+    // hashS with ellipse border (wider horizontal ellipse for text) - made larger
+    circle((hash-s-x, ellipse-y), radius: (0.6, 0.3), stroke: 0.5pt, fill: none)
+    content((hash-s-x, ellipse-y), anchor: "center", text(size: 8pt, $"hash"_S$))
+  }),
+  caption: [Braid's workflow for tangling, execution, and weaving (with output feedback) ],
+  kind: image,
+  placement: auto,
+) <fig-basic-workflow>
+
+
+The workflow of Braid during document generation is illustrated in the diagram
+in Figure @fig-basic-workflow. Code chunks are tangled into source files
+in the `_build` directory, executed, and their output is sliced into separate
+pieces corresponding to each code chunk. These outputs are then fed back to
+the document for weaving alongside their source code.
+The forward path shows how code chunks are merged (tangled) into
+a single source file, which is then executed to produce output.
+The dashed feedback arrows indicate how the execution results are sliced back
+and associated with their corresponding code chunks.
+
+== File listings
+
+To help better understand the workflow explained above, we list the files
+involved in building this manuscript. Only one source file, namely `Sec003.py`,
+and its corresponding output files are shown below, while other source files
+and their outputs are omitted for brevity.
+
+
+/ `main.typ`: The main Typst source file for this manuscript.
+/ `Makefile`: The top-level build/watch script for compiling the manuscript.
+/ `files.json`: Listing of all files in the `_build` directory, handling the delegated task of checking file existence before reading the execution outputs (`*.*-output.??`) back into Typst.
+/ `_build/Makefile`: Corresponds to the workflow in Figure @fig-basic-workflow, called from the top-level `Makefile`.
+/ `_build/srcs-data.json`: Contains metadata about the dirty source files only.
+/ `_build/Sec003.py`: Tangled source file from the basic example.
+/ `_build/Sec003.py-output`: Standard output and error streams from executing the above source file.
+/ `_build/Sec003.py-output.00`: Sliced output corresponding to the first code chunk.
+/ `_build/Sec003.py-output.01`: Sliced output corresponding to the second code chunk. 
+  \ $dots.v$
 
 = Benchmark results <sec-benchmark>
 
@@ -528,8 +832,8 @@ file names.
 
 = Related work <sec-rw>
 
-We discuss two notable related works, Org-babel and Calepin.
-Org-babel is most richly featured LP framework supporting most aspects of
+We discuss two notable related systems, Org-babel and Calepin.
+Org-babel is the most richly featured LP framework supporting most aspects of
 classic LP tools and computational notebooks, but designed for a specific editor,
 namely Emacs. Calepin, similarly to Braid, is an LP framework for Typst, but
 executes code chunks in stateful sessions, similarly to computational notebooks.
@@ -537,7 +841,7 @@ executes code chunks in stateful sessions, similarly to computational notebooks.
 == Org-babel <sec-rw-org-babel>
 
 Org-babel@schulte-2012-org-babel allows embedding and executing code blocks within org-mode documents
-in Emacs. It supports full range of weaving and tangling workflows in classic LP
+in Emacs. It supports the full range of weaving and tangling workflows in classic LP
 for a wide range of programming languages. In particular, Org-babel supports
 code chunk reuse within other code blocks by inline-expansion during tangling
 as in classic LP tools, such as WEB, CWEB, and NOWEB, discussed previously.
@@ -548,10 +852,10 @@ Moreover, it even allows embedding of those results within other code chunks.
 Notably, Org-babel is not a simple union of feature sets from classic LP and
 notebooks. It can be viewed as an extremely flexible mashup of features from 
 both stateless and stateful contexts of code chunks within an org-mode document.
-What we mean by stateful and stateless is whether an execution of 
-an individual code chunk depends on non-explicit environment (e.g, manual
-intervention of execution order, uncleared state from previous executions),
-which are not clearly specified by the LP script.
+By stateful and stateless, we refer to whether execution of
+an individual code chunk depends on an implicit environment (e.g., manual
+intervention in execution order or uncleared state from previous executions)
+that is not clearly specified by the LP script.
 More specifically, Org-babel allows users to
 #set enum(numbering: "(1)")
 + statelessly tangle multiple source files (as in NOWEB),
@@ -559,16 +863,16 @@ More specifically, Org-babel allows users to
 + execute code chunks in both stateless and stateful contexts, and
 + embed the execution results within both stateless and stateful contexts.
 #v(-2em) \
-In fact, combination of above features might corrupt the stateless
+In fact, the combination of the above features might compromise the stateless
 nature of tangling because stateful results might leak into the "stateless"
 context, due to the last item (4) above.
 
-Thus, more caution is needed in Org-babel than other LP systems, due to
-the unrestricted flexibility over rich set of features. There are much
-more opportunities for unexpected interactions over the code chunks
-in an org-mode document, compared such opportunities in a single-session
+Thus, more caution is needed in Org-babel than in other LP systems, due to
+the unrestricted flexibility of its rich set of features. There are many
+more opportunities for unexpected interactions among code chunks
+in an org-mode document than in a single-session
 computational notebook. It is recommended to set up and follow guidelines
-to help ensure predictive and reproducible execution of code chunks,
+to help ensure predictable and reproducible execution of code chunks,
 while developing org-mode documents.
 
 In contrast to the maximal approach of Org-babel, which tries to leverage all
@@ -576,19 +880,19 @@ possible features and flexibilities, our approach in Braid is limited to
 stateless execution of code chunks, even for the "interactive" (or REPL) mode.
 Braid tangles code chunks in a stateless manner for both compilation and
 interactive executions (or REPL sessions). Braid tangles a batch script for
-an REPL session including all code chunks for that "session", and pipes
+a REPL session including all code chunks for that "session", and pipes
 the batch script into the REPL all at once. Then, the resulting output is
 post-processed into multiple pieces, one for each corresponding code chunk.
 
 The use of Org-babel is limited to Emacs. Although there are some ports
 (or clones) of Org-babel for other editors (e.g., Neovim and Visual Studio Code),
 those ports are not fully compatible with the original Org-babel,
-typically providing subset of the original Org-babel features in Emacs.
+typically providing a subset of the original Org-babel features in Emacs.
 They are essentially several different dialects of Org-babel, each with
 varying degrees of compatibility with the original Emacs implementation.
 Braid is compatible with any editor that has good support for Typst, and
 it is expected to provide a consistent experience across such editors
-because it relies solely on Typst syntax, as being a Typst package with
+because it relies solely on Typst syntax as a Typst package with
 external build support.
 
 == Calepin <sec-rw-org-calepin>
@@ -596,39 +900,39 @@ external build support.
 Calepin@calepin is another literate programming framework in Typst that focuses on
 integrating code execution within text documents. It is designed to provide
 a seamless experience for literate programming in Typst. It has similar goals
-as Braid but differs in two aspects.
+to Braid but differs in two respects.
 
-First, it is based on stateful sessions for code execution, more close the
+First, it is based on stateful sessions for code execution, closer to the
 execution model of computational notebooks. Unlike most notebooks, Calepin
 is able to maintain several independent stateful sessions for code execution,
-but per kernel basis. That is, one Calepin document can maintain one session
+but only on a per-kernel basis. That is, one Calepin document can maintain one session
 per kernel, but not many different sessions for the same kernel. In our
-opinion, this is a design choice for being stateful, which needs to maintain
-sessions alive while authoring the Calepin document. Allowing unlimited
+opinion, this is a design choice related to being stateful, which requires
+keeping sessions alive while authoring the Calepin document. Allowing an unlimited
 number of live sessions might lead to resource contention. This is different
 from Braid, which can virtually simulate multiple independent sessions for
 the same language by specifying different source filenames (e.g., `s1.kts` and
 `s2.kts`, or `s1.ghci` and `s2.ghci`) over code chunks, to be executed batch-wise
 for each tangled source rather than step-wise for each code chunk.
-Org-babel also support multiple sessions directly, allowing users to specify
+Org-babel also supports multiple sessions directly, allowing users to specify
 different session names for code chunks.
 
 Second, Calepin emphasizes tight integration of code execution within the document
-itself, rather than relying on conventional software development workflow.
+itself, rather than relying on a conventional software development workflow.
 To achieve this, it has a dedicated execution environment (CLI or VS Code ext.),
 which orchestrates both execution state of the code chunks and also rendering of
 the document via Typst. The Calepin execution environment directly manages
 execution of Python, R, Bash, and some diagram markups (e.g., Mermaid,
-Graphviz, etc.). For other languages, it relies on Jupyter kernel API for
+Graphviz). For other languages, it relies on the Jupyter kernel API for
 execution. This execution mechanism enables a more interactive and immediate
-feedback loop and better integration with Jupyter ecosystem. But its language
+feedback loop and better integration with the Jupyter ecosystem. But its language
 support is limited by Jupyter kernel availability. In contrast,
 Braid relies on conventional source files tangled for batch execution,
 separating the duty of code execution from document rendering. In Braid,
 makefiles handle the duties corresponding to the Calepin CLI, managing
-source code updates and re-execution of those updated source codes.
-As execution and document rendering is less tightly coupled in Braid, more
-flexible approach for orchestrating the code execution is possible, without
+source code updates and re-execution of the updated source code.
+As execution and document rendering are less tightly coupled in Braid, a more
+flexible approach to orchestrating code execution is possible, without
 being constrained to specific execution environments such as Jupyter kernels.
 
 
@@ -636,9 +940,35 @@ being constrained to specific execution environments such as Jupyter kernels.
 
 TODO
 
-Our current implementation of Braid, at the point of writing this paper,
-is based on codly version 1.3.0. We plan to migrate to more recent
-major release of codly version 2.0.0.
+There are several areas of improvement in the current implementation of Braid.
+We mention three areas here.
+
+First is updating the codly version, which Braid relies on for rendering
+code chunks. The current implementation of Braid, at the point of writing
+this paper, is based on codly version 1.3.0. We plan to migrate to
+a more recent major release of codly, version 2.0.0 or later.
+
+Second is improving the visual indication of stale output during code execution,
+that is, between making changes to a code chunk and obtaining the new output.
+Rendering in Typst is fast, but rendering itself does not always guarantee
+an instant refresh of the output when execution takes some time.
+For instance, the startup time of Kotlin via the Java runtime environment could
+introduce a noticeable delay, even for very simple code, compared to
+interpreted languages and native compilers. Computational notebooks typically
+provide some form of visual feedback to indicate whether execution is in progress.
+We hope to introduce a similar visual indication in Braid when code execution time
+is longer than a certain threshold. The visual indication disappears
+on completion of the code execution, which produces the new output.
+This indication could also help alert the user to an unexpected failure
+during code execution if the transient visual indicator is not replaced
+with the new output.
+
+Third is designing features to optionally specify data dependencies between
+source files. Braid itself does not aim to be a full-fledged
+build system. However, by providing proper abstractions for specifying
+data dependencies between source files, other tools may leverage this
+specification to generate appropriate build rules for the build system of
+the user's choice if necessary.
 
 #set bibliography(style: "elsevier-vancouver", title: [References])
 #bibliography("references.bib")
@@ -666,7 +996,7 @@ This appendix provides detailed instructions for configuring Braid in a Typst do
 = Appendix Nothing Scrap <app-nothing-scrap>
 
 
-
+/*
 #code(file:"helloagain.py")[```python
 print("Hello, Python!")
 ```]<rrrr>
@@ -735,7 +1065,7 @@ Tangling is handed by the Typst queries,
 with some help of simple JSON utilities, to organize and extract
 code chunks from Typst scripts into non-literate source files.
 Weaving is fully integrated within Typst because Typst is a fully-featured typesetting system.
-
+*/
 
 // Lightweight toolchain of minimal dependencies
 // Some early LP tools have 
