@@ -13,7 +13,6 @@
   ( // most users may only need `init` and `code` after setup
     init: () => {
       context { (filesdb-api.emit-code-file-meta)() }
-      context { (filesdb-api.emit-dirty-file-meta)() }
       context { (makefile-api.makefile)() }
     },
     code: render-api.code,

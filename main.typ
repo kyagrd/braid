@@ -532,7 +532,7 @@ We clarify three points about what Braid is not:
 not a macro system, not a polyglot execution environment, and not a build system.
 
 Braid does not aim to be a full-fledged macro system or a source code preprocessor.
-Braid's tangling mechanism is much simpler than those of classic LP tools.
+Its tangling mechanism is much simpler than those of classic LP tools.
 Braid does not intend to support plugging one code chunk into another.
 The support for inline functions or other macro-like features in modern
 programming languages makes it less necessary to rely on such macro-like features
@@ -548,13 +548,14 @@ style of computational notebook environment that supports data flow across
 code cells of multiple programming languages within the same document.
 Code chunks from multiple source files in different languages may
 be interleaved with each other in a Braid document. However, each file is
-an independent execution unit, in keeping with the standard
-execution environments of conventional language systems. That is,
-Braid does not support direct interaction between the execution results of
-code chunks and code chunks from different source files, even when they are
-written in the same programming language. If needed, users may use other
-external methods for inter-session information sharing, such as files, databases,
-or process/network communication.
+an independent unit that can be executed or compiled separately, just
+as in conventional language environments. That is, Braid does not provide
+mechanism for passing along an execution result of a code chunk to
+another code chunk from a different source file in a Typst document,
+even when they are written in the same programming language. If needed,
+users may use other external mechanisms (e.g., file system, databases,
+process/network communication) for sharing information between different
+source files.
 
 Braid does not aim to be a full-fledged build system. It does not manage
 dependencies between source files or schedule their build/execution order.
@@ -598,51 +599,52 @@ Metadata in Typst are part of the abstract syntax tree, but with no preset
 Firstly, the `#code` function from Braid emits basic metadata tagged
 as `<meta:code-snippet>` for each code chunk, alongside rendering its content
 using codly. There is one metadata instance for each code chunk.
-We assume all code chunks in a Braid document are static content,
-not generated dynamically by Typst macros or other runtime mechanisms
-(e.g., execution or macro processing of other code chunks).
+We assume all code chunks in a Braid document are static content, not generated
+dynamically by rendering results or other runtime mechanisms, such as execution
+or macro processing of other code chunks.
 
 Secondly, a mutable dictionary managing per-file information, tagged as `<meta:code-file>`, is assembled from the basic metadata for each code chunk.
-One important piece of information managed by this dictionary is the hash value of
-each file's content, indicated as $"hash"_T$ in Figure @fig-basic-workflow.
+One important piece of information managed by this dictionary is the hash value
+of each file's content, indicated as $"hash"_T$ in Figure @fig-basic-workflow.
 This dictionary is to be queried from outside the Typst document, in order to
 export the file content as an actual source file in the `_build` directory. 
 
 Lastly, Braid maintains a list of dirty files, tagged as `<meta:dirty-file>`,
-that have been modified since the last tangling. We determine this by comparing hash values
-from the dictionary above ( $"hash"_T$ ) with the hash values from the actual
-source files exported to the `_build` directory ( $"hash"_S$ ). In Braid, we
-reference a designated JSON file as the source of truth for information about
-the actual source files including the hash values of their content. This is
-because Typst itself is not allowed to freely access the file system to
-verify the existence of those exported source files.
+that have been modified since the last tangling. We determine this by comparing
+hash values from the dictionary above ( $"hash"_T$ ) with the hash values from
+the actual source files exported to the `_build` directory ( $"hash"_S$ ).
+In Braid, we reference a designated JSON file as the source of truth for
+information about the actual source files including the hash values of
+their content. This is because Typst itself is not allowed to freely access
+the file system to verify the existence of those exported source files.
 
 Due to Typst's sandboxing principle, neither direct access to the file system 
 nor anything like TeX's `--shell-escape` mode is allowed. Instead, there are
-designated input mechanisms to provide a statically predetermined list of files
-to be `#read` within the Typst document. Typst does not directly allow
-a "try reading a file path if it exists" strategy, because
-the abstract syntax tree for rendering becomes dependent on the state of
-the external file system, which is not part of an explicitly specified
-input configuration for Typst. We follow the idiomatic workaround of having
-a JSON file, which contains information about the files in the `_build` directory,
-as an explicitly configured input to Typst. External utilities, not Typst,
-generate this JSON file, which includes the hash values for the source files
-in the `_build` directory. Then, Typst can `#read` contents of the files listed
-in the JSON file, whose existence is already checked by external utilities.
+designated input mechanisms to provide a statically (i.e., known before
+the first pass of rendering) predetermined list of files to be `#read`
+within the Typst document. Typst does not directly allow dynamic strategies,
+such as "try reading a file path if it exists", because the abstract syntax tree
+for rendering becomes dependent on the state of the external file system, which
+is not part of an explicitly specified input configuration for the Typst document.
+We adopt an idiomatic workaround of having a JSON file, which keeps track of
+information about the files in the `_build` directory, as an explicitly
+configured input to Typst. External utilities, not Typst, maintain this JSON file,
+which includes the hash values for the source files in the `_build` directory.
+Then, Typst can `#read` contents of the files listed in this JSON file,
+without monitoring the file system directly, because their existence is already
+checked by external utilities.
 
 For each item listed in the dirty file metadata, tagged as `<meta:dirty-file>`,
-the workflow in Figure @fig-basic-workflow is initiated.
-The initiation condition for this workflow is illustrated as
-$"hash"_T != "hash"_S$, which indicates that the content of the source file
+the workflow in Figure @fig-basic-workflow is initiated. The condition for 
+initiating this workflow, illustrated as $"hash"_T != "hash"_S$
+in Figure @fig-basic-workflow, indicates that the content of the source file
 residing inside a Braid document is different from the content of
-the corresponding source file in the `_build` directory.
-Exactly those files are considered dirty, and the workflow needs to be initiated
-for each of them.
+the corresponding source file in the `_build` directory. Exactly those files
+are considered dirty, and the workflow is initiated for each of them.
 Only a few files, most often just one or two, would become dirty at a time
 in typical usage scenarios for a Braid document. Unless there is a need for
-broader changes (e.g., a change of coding conventions or major refactoring), a user would typically
-monitor output for updates in a few code chunks at a time.
+broader changes (e.g., a change of coding conventions or major refactoring),
+a user would typically monitor output for updates in a few code chunks at a time.
 
 
 #figure(
@@ -820,11 +822,127 @@ and their outputs are omitted for brevity.
 
 = Benchmark results <sec-benchmark>
 
-#lorem(100)
+All benchmarks are measured in terms of the time taken to produce the final PDF output under different scenarios. We compare the performance of Quarto, NOWEB, and Braid under clean builds and rebuilds. As NOWEB does not support automatic mechanisms for weaving in execution results, we provide manual placeholder after each code chunk
+to be handled by typestting scripts at later stage, after tangling and execution.
+This gives unfair advantage to NOWEB compared to other systems like Quarto and Braid, which needs to analyze the document structure to insert execution results automatically. So, NOWEB benchmark should be understood as an idealized performance lower bound, with zero overhead for automating the feedback of execution results. Further details on benchmark cases are provided below.
 
-#lorem(100)
+/ Quarto: We time a clean `quarto render` and a rebuild after editing the last code cell, each with LaTeX and Typst as the PDF engine. We also measure the edit-to-PDF latency of a running `quarto preview`. Benchmarks: `clean-latex`, `clean-typst`, `rebuild-latex`, `rebuild-typst`, `preview-latex`, `preview-typst`.
+  
+/ NOWEB: We time a clean build and a rebuild after editing the last chunk, with both NOWEB's LaTeX backend and a custom Typst backend. Each chapter is tangled into its own script, and a rebuild re-runs only the chapters whose code changed. Benchmarks: `noweb-clean-latex`, `noweb-clean-typst`, `noweb-rebuild-latex`, `noweb-rebuild-typst`.
 
-#lorem(100)
+/ Braid: We time a clean `make` and the edit-to-PDF latency of a running `make watch`, which re-runs only the changed chapter. The same two cases also run on braid-nocodly, a copy that renders code with plain `raw` blocks instead of codly. Benchmarks: `braid-clean`, `braid-watch`, `braid-nocodly-clean`, `braid-nocodly-watch`.
+
+We performed benchmarks over a manuscript with 20 chapters, written in
+Quarto, NOWEB, and Braid, where each chapter contains 10 code chunks lead by
+a random paragraph. That is, 200 paragraphs and 200 code chunks in total.
+Each code chunk contains several lines of Python `print` statements printing
+random values. Same random seed is used for generating the content across
+all benchmarks to ensure consistency. 
+
+We repeated each benchmark case for 10 times with a single warmup run
+to stabilize performance measurements. For rebuild and preview cases,
+the warmup run amounts to their corresponding clean build followed by
+the actual benchmark run. See Tables @tbl-bench-results and @tbl-bench-summary
+for the benchmark results and their summary.
+
+#figure(
+  [
+    #set text(size: 8pt)
+    #table(
+      columns: (0.7fr, 1fr, 0.7fr, 0.5fr, 1fr, 0.8fr, 0.8fr, 0.8fr, 0.5fr),
+      align: (left, left, left, right, right, right, right, right, right),
+      table.header(
+        [Case], [Builder], [Format], [Runs], [Mean ± SD [s]], [Median [s]],
+        [Min [s]], [Max [s]], [Pages],
+      ),
+      [clean], [quarto], [latex], [10], [43.313 ± 1.959], [42.534], [42.048], [48.082], [105],
+      [clean], [quarto], [typst], [10], [37.292 ± 1.917], [36.407], [36.153], [41.834], [86],
+      [clean], [braid], [typst], [10], [9.767 ± 0.345], [9.692], [9.322], [10.418], [80],
+      [clean], [braid-nocodly], [typst], [10], [6.997 ± 0.331], [7.018], [6.385], [7.525], [71],
+      [clean], [noweb], [latex], [10], [3.736 ± 0.122], [3.712], [3.599], [3.950], [102],
+      [clean], [noweb], [typst], [10], [1.336 ± 0.098], [1.282], [1.242], [1.491], [81],
+      [rebuild], [quarto], [latex], [10], [11.519 ± 0.055], [11.529], [11.439], [11.615], [105],
+      [rebuild], [quarto], [typst], [10], [4.997 ± 0.050], [4.990], [4.927], [5.077], [86],
+      [rebuild], [noweb], [latex], [10], [1.827 ± 0.042], [1.817], [1.764], [1.891], [102],
+      [rebuild], [noweb], [typst], [10], [0.902 ± 0.040], [0.916], [0.835], [0.960], [81],
+      [preview], [quarto], [latex], [10], [11.038 ± 0.063], [11.009], [10.957], [11.149], [-],
+      [preview], [quarto], [typst], [10], [4.558 ± 0.083], [4.577], [4.397], [4.653], [-],
+      [watch], [braid-nocodly], [typst], [10], [2.480 ± 0.034], [2.483], [2.412], [2.523], [71],
+      [watch], [braid], [typst], [10], [4.120 ± 0.015], [4.115], [4.102], [4.143], [80],
+    )
+#v(-1em)
+quarto: 1.11.10 (freeze: auto); noweb: 2.13-2; braid: package 0.1.0 (make 4.4.1, jq jq-1.8.2); braid-nocodly: codly-free variant, with the same setup \
+OS: Linux 7.3.8+deb14-amd64 x86_64,
+CPU: Intel(R) Core(TM) Ultra 7 355 (8 cores),
+MEMORY: 32GB LPDDR5,
+STORAGE: NVMe M.2 SSD, \
+DATE: 2026-12-27T13:50:18+09:00,
+CHAPTERS: 20, RUNS: 10, WARMUP: 1, TIMER: python; 
+Python: 3.14.11, LuaTeX: 1.24.0, Typst: 0.15.1
+
+  ],
+  caption: [Benchmark results.],
+  kind: table,
+  placement: auto,
+)<tbl-bench-results>
+
+#figure(
+  [
+    #set text(size: 8pt)
+    #table(
+      columns: (0.7fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),
+      align: (left, right, right, right, right, right, right),
+      table.header(
+        [Case], [Quarto LaTeX], [Quarto Typst], [noweb LaTeX],
+        [noweb Typst], [braid], [braid-nocodly],
+      ),
+      [clean], [43.31 ± 1.96 s], [37.29 ± 1.92 s], [3.74 ± 0.12 s],
+      [1.34 ± 0.10 s], [9.77 ± 0.34 s], [7.00 ± 0.33 s],
+      [rebuild], [11.52 ± 0.06 s], [5.00 ± 0.05 s], [1.83 ± 0.04 s],
+      [0.90 ± 0.04 s], [N/A], [N/A],
+      [preview], [11.04 ± 0.06 s], [4.56 ± 0.08 s], [N/A], [N/A],
+      [4.12 ± 0.02 s], [2.48 ± 0.03 s],
+    )
+  ],
+  caption: [Benchmark summary.],
+  kind: table,
+  placement: auto,
+)<tbl-bench-summary>
+
+The ratios between typesetting backends, for those cases where
+both backends are available, are (> 1 means Typst is faster):
+- Quarto clean: LaTeX / Typst = 1.16
+- Quarto rebuild: LaTeX / Typst = 2.31
+- Quarto preview: LaTeX / Typst = 2.42
+- noweb clean: LaTeX / Typst = 2.80
+- noweb rebuild: LaTeX / Typst = 2.02
+#v(-2em) \
+Typst cases are typically 2--3 times faster than their corresponding LaTeX cases,
+except for Quarto clean cases. We suspect that the heavy overhead of
+Quarto's initial setup dominates the clean cases.
+
+Ratios between Braid and its non-codly variant are (> 1 means braid-nocodly is faster):
+- clean: braid / braid-nocodly = 1.40
+- watch: braid / braid-nocodly = 1.66
+
+Ratios of Quarto and NOWEB relative to braid (> 1 means braid is faster):
+- Quarto Typst clean / braid-clean = 3.82
+- noweb Typst clean / braid-clean = 0.14
+- Quarto Typst preview / braid-watch = 1.11
+- noweb Typst rebuild / braid-watch = 0.22
+
+Ratios of Quarto and NOWEB relative to braid-nocodly are (> 1 means braid-nocodly is faster):
+- Quarto Typst clean / braid-nocodly-clean = 5.34
+- noweb Typst clean / braid-nocodly-clean = 0.19
+- Quarto Typst preview / braid-nocodly-watch = 1.84
+- noweb Typst rebuild / braid-nocodly-watch = 0.36
+
+In summary, the non-codly variant is about 5 times faster than Quarto and
+5 times slower than NOWEB in clean build cases of Typst backend,
+for this benchmark settings (20 chapters of 10 code chunks for each chapter).
+The incremental (or watch) case of braid-nocodly is about 2 times faster than
+the Quarto preview case and 3 times slower than the NOWEB rebuild case of
+Typst backend. 
 
 
 
@@ -938,37 +1056,57 @@ being constrained to specific execution environments such as Jupyter kernels.
 
 = Conclusion and future work <sec-conclusion>
 
-TODO
+Braid brings literate programming into Typst by using a single document for
+both explanatory text and code chunks, and incorporating code execution results
+into the document so that they appear in the rendered output. Code execution
+itself is delegated to conventional language tools and build workflows. This
+approach combines a stateless, source-file-oriented development workflow with
+Typst's integrated typesetting and incremental preview, without an intermediate
+markup-conversion step. The benchmark results in @sec-benchmark show that, for
+the workloads evaluated, Braid renders faster than NOWEB and Quarto with their
+LaTeX backends, and also faster than Quarto with its Typst backend. Together,
+these results suggest that Braid offers a responsive literate-programming
+workflow while producing ordinary source files that can be compiled or
+interpreted with the language's usual tools for conventional software
+development.
 
-There are several areas of improvement in the current implementation of Braid.
-We mention three areas here.
+One crucial limitation of Braid because of its underlying rendering engine, Typst,
+is that it lacks good support for exporting HTML. Exporting HTML is still
+an experimental feature in Typst. It is not impossible to use, but often
+needs manual crafting of translating Typst construct to HTML, even for basic
+constructs such as `#grid` and `#place` in Typst. We need to wait for further
+improvements in Typst's HTML export capabilities in future releases of Typst.
+
+There are several areas of improvement in the current implementation of Braid,
+which is left for future work. We mention three of them here.
 
 First is updating the codly version, which Braid relies on for rendering
 code chunks. The current implementation of Braid, at the point of writing
 this paper, is based on codly version 1.3.0. We plan to migrate to
-a more recent major release of codly, version 2.0.0 or later.
+a more recent major release of codly, version 2.0.0 or later. As we migrate,
+we will provide an option to opt out of codly for faster rendering when desired.
 
-Second is improving the visual indication of stale output during code execution,
-that is, between making changes to a code chunk and obtaining the new output.
-Rendering in Typst is fast, but rendering itself does not always guarantee
-an instant refresh of the output when execution takes some time.
-For instance, the startup time of Kotlin via the Java runtime environment could
-introduce a noticeable delay, even for very simple code, compared to
-interpreted languages and native compilers. Computational notebooks typically
-provide some form of visual feedback to indicate whether execution is in progress.
-We hope to introduce a similar visual indication in Braid when code execution time
-is longer than a certain threshold. The visual indication disappears
-on completion of the code execution, which produces the new output.
-This indication could also help alert the user to an unexpected failure
-during code execution if the transient visual indicator is not replaced
-with the new output.
+Second is providing visual indications for ongoing code execution, that is,
+between making changes to a code chunk and obtaining its new output.
+Fast rendering of Typst does not guarantee instant refresh of the output,
+when execution takes some time. For instance, the startup time of Kotlin
+via the Java runtime environment could introduce a noticeable delay, even for
+very simple code, compared to interpreted languages and native compilers.
+Computational notebooks typically provide some form of visual feedback to
+indicate whether execution is in progress.  We hope to introduce a
+similar visual indication in Braid when a code chunk is edited. The visual
+indication should disappear on rendering of the new output. Such visual
+indication could also help alert the user for an unexpected failure (or crash)
+during code execution, because the transient visual indicator might not
+disappear when no new output is provided to replace it.
 
 Third is designing features to optionally specify data dependencies between
 source files. Braid itself does not aim to be a full-fledged
 build system. However, by providing proper abstractions for specifying
 data dependencies between source files, other tools may leverage this
 specification to generate appropriate build rules for the build system of
-the user's choice if necessary.
+the user's choice if necessary. This would allow Braid to remain lightweight
+while still enabling integration with more complex build systems when needed.
 
 #set bibliography(style: "elsevier-vancouver", title: [References])
 #bibliography("references.bib")

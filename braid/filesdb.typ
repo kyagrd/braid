@@ -5,6 +5,13 @@
   let files = state.files-db
   let lang-infos = state.lang-infos
 
+  // Emits <meta:code-file> for every code file and, in the same pass,
+  // <meta:dirty-file> for every code file that is missing from files.json
+  // or whose size/sha256 differs from the recorded entry. Computing the
+  // dirty status here (instead of querying <meta:code-file> again in a
+  // separate context) removes one step of the metadata dependency chain.
+  // Note: measured with --timings, this did not reduce the iteration count,
+  // which stays at 5; the count is driven by the queries in render.typ.
   let emit-code-file-meta() = {
     let snippet-group = group-by(
       query(<meta:code-snippet>).map(it => it.value),
@@ -20,30 +27,26 @@
       new-dict
     })
 
+    // Index files.json by file name once (first entry wins, as with the
+    // former linear 'files.filter(...)' lookup).
+    let files-by-name = (:)
+    for f in files {
+      if f.file not in files-by-name {
+        files-by-name.insert(f.file, f)
+      }
+    }
+
     for d in file-dicts {
       [#metadata(d) <meta:code-file>]
-    }
-  }
-
-  let emit-dirty-file-meta() = {
-    let filemetas = query(<meta:code-file>).map(it => it.value)
-    let dirty-srcs = filemetas.filter(meta => {
-      let matches = files.filter(it => it.file == meta.file)
-      if matches.len() == 0 {
-        true
-      } else {
-        let old = matches.at(0)
-        old.size != meta.size or old.sha256 != meta.sha256
+      let old = files-by-name.at(d.file, default: none)
+      let dirty = old == none or old.size != d.size or old.sha256 != d.sha256
+      if dirty {
+        [#metadata(d) <meta:dirty-file>]
       }
-    })
-
-    for d in dirty-srcs {
-      [#metadata(d) <meta:dirty-file>]
     }
   }
 
   (
     emit-code-file-meta: emit-code-file-meta,
-    emit-dirty-file-meta: emit-dirty-file-meta,
   )
 }
