@@ -86,14 +86,8 @@
 
 #let doc-title = "Braid: A Literate Programming Framework in Typst"
 #let doc-abstract = [
-        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-        TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-      ]
+  Existing literate-programming approaches often focus primarily on either interactive execution or conventional software development, while offering more limited support for the other. Classic literate-programming tools can produce ordinary source files for established language toolchains, yet typically leave code execution and the inclusion of its results in the document to separate processes. Computational notebooks integrate execution feedback, but are less suited to conventional source-file workflows and print-quality typesetting. These limitations matter when programs must be both maintainable software and clear, reproducible documentation. This paper presents Braid, a literate-programming framework implemented in Typst. Braid combines code chunks and explanatory text in one document, incorporates execution results, and extracts ordinary source files for use with conventional language tools and build workflows. By using Typst for both authoring and typesetting, Braid avoids an intermediate markup-conversion step and supports incremental document updates. Braid offers a way to connect literate documentation with conventional software development while bringing execution feedback into a typeset document.
+]
 
 #show: body => context {
   if target() == "paged" { 
@@ -238,13 +232,13 @@ Braid aims to provide (4) as a combined experience of (3) along with
 fast document generation, exploiting incremental compilation of
 Typst@haug-2022-incremental. During incremental compilation, document updates
 are performed quickly in response to small changes in the code chunks.
-Document viewers that support auto-refresh can provide a near
-real-time preview of the updated content, enhancing the interactive
-experience we intend for users. Braid does not combine all the features of
-both classic LP tools and computational notebooks, but rather focuses on
-the key aspects outlined above. Usage examples and further details on the design
-and implementation of Braid are presented in @sec-braid. 
-
+Document viewers that support auto-refresh can provide a responsive preview
+of the updated content, enhancing the interactive experience we intend for users.
+Braid does not combine all the features of both classic LP tools and
+computational notebooks, but rather focuses on the key aspects outlined above.
+Usage examples and further details on the design
+and implementation of Braid are presented in @sec-braid.
+Current limitations and future work are discussed in @sec-conclusion.
 
 The performance bottlenecks in producing print-quality documents with existing
 LP frameworks often lie in two areas: conversion into a typesetting format and
@@ -400,8 +394,14 @@ in the tangled source file, which helps in correlating compiler output messages
 with the corresponding code lines directly on the rendered document, as well
 as on the tangled source files themselves.
 
-#codly2.new(raw(read("_build/Sec003.py"), block: true, lang: "python"))
-#codly2.new(raw(read("_build/Sec003.py-output"), block: true, lang: "text"))
+The content of `_build/Sec003.py` is shown below:
+#[#show raw: set text(8.5pt)
+  #codly2.new(raw(read("_build/Sec003.py"), block: true, lang: "python"))
+]
+Its output file `_build/Sec003.py-output` is shown below.
+#[#show raw: set text(8.5pt)
+  #codly2.new(raw(read("_build/Sec003.py-output"), block: true, lang: "text"))
+]
 
 In turn, the plain text output file is sliced into pieces
 (`_build/Sec003.py-output.00` and `_build/Sec003.py-output.01`)
@@ -450,6 +450,7 @@ to render them appropriately using off-the-shelf packages from the Typst univers
 For example, one could write a code chunk that outputs a graph in Graphviz DOT format
 describing a directed graph, as follows:
 
+
 #let diagraph-output(content) = {
   let lines = if content == "" { () } else { content.split("\n") }
   diagraph.render( lines.filter(line => line.starts-with("O: "))
@@ -465,7 +466,7 @@ putStrLn $ "digraph { " ++ intercalate "; " edges ++ " }"
 -- "O: digraph { rankdir=LR; a1 -> b1; ...; a3 -> b2; }" in plain text
 ```]
 
-The `#diagraph-output` function used above is defined below.
+The `#diagraph-output` function for rendering the graph above is defined below.
 It selects only those lines starting with the prefix #qq(`O: `), removes
 the prefix from each selected line, and feeds the resulting string
 to the `#diagraph.render` function from the `diagraph` package available in
@@ -479,6 +480,9 @@ the Typst universe.
                        .map(line => line.slice(3))
                        .join("\n")    )
 }
+
+// code chunk generating the Graphviz DOT output comes here
+#code(output-render: diagraph-output)[```ghci ... ```]
 ``````
 
 === Multiple interleaving threads of code chunks
@@ -585,7 +589,9 @@ is directly handled by the core of Typst without any additional packages.
 Codly provides systematic configurations useful for code listing via raw blocks.
 Such configurations include associations between new language identifiers and
 specific syntax highlighting rules, line numbering, and other customizations
-to the appearance of code listings.
+to the appearance of code listings. It also is possible to
+drop codly and directly configure raw blocks in Typst using
+the available syntax highlighting and formatting options.
 
 Tangling of code chunks into source files is handled by Typst queries,
 which can be understood as traversing the syntax tree compiled from
@@ -812,6 +818,7 @@ and their outputs are omitted for brevity.
 / `main.typ`: The main Typst source file for this manuscript.
 / `Makefile`: The top-level build/watch script for compiling the manuscript.
 / `files.json`: Listing of all files in the `_build` directory, handling the delegated task of checking file existence before reading the execution outputs (`*.*-output.??`) back into Typst.
+/ `files-json.py`: Script for monitoring `_build` directory to maintain `files.json` up to date.
 / `_build/Makefile`: Corresponds to the workflow in Figure @fig-basic-workflow, called from the top-level `Makefile`.
 / `_build/srcs-data.json`: Contains metadata about the dirty source files only.
 / `_build/Sec003.py`: Tangled source file from the basic example.
@@ -824,26 +831,13 @@ and their outputs are omitted for brevity.
 
 All benchmarks are measured in terms of the time taken to produce the final PDF output under different scenarios. We compare the performance of Quarto, NOWEB, and Braid under clean builds and rebuilds. As NOWEB does not support automatic mechanisms for weaving in execution results, we provide manual placeholder after each code chunk
 to be handled by typestting scripts at later stage, after tangling and execution.
-This gives unfair advantage to NOWEB compared to other systems like Quarto and Braid, which needs to analyze the document structure to insert execution results automatically. So, NOWEB benchmark should be understood as an idealized performance lower bound, with zero overhead for automating the feedback of execution results. Further details on benchmark cases are provided below.
+This gives unfair advantage to NOWEB compared to other systems like Quarto and Braid, which needs to analyze the document structure to insert execution results automatically. So, NOWEB benchmark should be understood as a practical performance lower bound, with zero overhead for automating the feedback of execution results. Further details on benchmark cases are provided below.
 
 / Quarto: We time a clean `quarto render` and a rebuild after editing the last code cell, each with LaTeX and Typst as the PDF engine. We also measure the edit-to-PDF latency of a running `quarto preview`. Benchmarks: `clean-latex`, `clean-typst`, `rebuild-latex`, `rebuild-typst`, `preview-latex`, `preview-typst`.
   
 / NOWEB: We time a clean build and a rebuild after editing the last chunk, with both NOWEB's LaTeX backend and a custom Typst backend. Each chapter is tangled into its own script, and a rebuild re-runs only the chapters whose code changed. Benchmarks: `noweb-clean-latex`, `noweb-clean-typst`, `noweb-rebuild-latex`, `noweb-rebuild-typst`.
 
 / Braid: We time a clean `make` and the edit-to-PDF latency of a running `make watch`, which re-runs only the changed chapter. The same two cases also run on braid-nocodly, a copy that renders code with plain `raw` blocks instead of codly. Benchmarks: `braid-clean`, `braid-watch`, `braid-nocodly-clean`, `braid-nocodly-watch`.
-
-We performed benchmarks over a manuscript with 20 chapters, written in
-Quarto, NOWEB, and Braid, where each chapter contains 10 code chunks lead by
-a random paragraph. That is, 200 paragraphs and 200 code chunks in total.
-Each code chunk contains several lines of Python `print` statements printing
-random values. Same random seed is used for generating the content across
-all benchmarks to ensure consistency. 
-
-We repeated each benchmark case for 10 times with a single warmup run
-to stabilize performance measurements. For rebuild and preview cases,
-the warmup run amounts to their corresponding clean build followed by
-the actual benchmark run. See Tables @tbl-bench-results and @tbl-bench-summary
-for the benchmark results and their summary.
 
 #figure(
   [
@@ -908,6 +902,19 @@ Python: 3.14.11, LuaTeX: 1.24.0, Typst: 0.15.1
   kind: table,
   placement: auto,
 )<tbl-bench-summary>
+
+We performed benchmarks over a dummy manuscript with 20 chapters, written in
+Quarto, NOWEB, and Braid, where each chapter contains 10 code chunks lead by
+a random paragraph. That is, 200 paragraphs and 200 code chunks in total.
+Each code chunk contains several lines of Python `print` statements printing
+random values. Same random seed is used for generating the content across
+all benchmarks to ensure consistency. 
+
+We repeated each benchmark case for 10 times with a single warmup run
+to stabilize performance measurements. For rebuild and preview cases,
+the warmup run amounts to their corresponding clean build followed by
+the actual benchmark run. See Tables @tbl-bench-results and @tbl-bench-summary
+for the benchmark results and their summary.
 
 The ratios between typesetting backends, for those cases where
 both backends are available, are (> 1 means Typst is faster):
@@ -1057,34 +1064,48 @@ being constrained to specific execution environments such as Jupyter kernels.
 = Conclusion and future work <sec-conclusion>
 
 Braid brings literate programming into Typst by using a single document for
-both explanatory text and code chunks, and incorporating code execution results
-into the document so that they appear in the rendered output. Code execution
-itself is delegated to conventional language tools and build workflows. This
-approach combines a stateless, source-file-oriented development workflow with
-Typst's integrated typesetting and incremental preview, without an intermediate
-markup-conversion step. The benchmark results in @sec-benchmark show that, for
-the workloads evaluated, Braid renders faster than NOWEB and Quarto with their
-LaTeX backends, and also faster than Quarto with its Typst backend. Together,
-these results suggest that Braid offers a responsive literate-programming
-workflow while producing ordinary source files that can be compiled or
-interpreted with the language's usual tools for conventional software
-development.
+explanatory text, code chunks, and incorporating code execution results.
+Code execution itself is delegated to conventional language tools and
+build systems. This approach combines a stateless, source-file-oriented
+development workflow with Typst's integrated typesetting and
+incremental preview, without intermediate markup-conversion steps.
+In the workloads evaluated in @sec-benchmark, Braid's clean build is
+substantially faster than Quarto's with either PDF backend, but slower than
+NOWEB's, which omits automatic insertion of code execution results.
+For incremental builds, Braid's watch workflow is slightly faster than
+Quarto's preview workflow, while NOWEB's rebuild is faster than Braid's.
+The codly-free Braid variant reduces Braid's build and watch times, but
+remains slower than NOWEB in the corresponding cases. These results indicate
+that Braid offers a responsive workflow relative to Quarto for generating PDF,
+while trading off speed with convenience against NOWEB's manually coordinated
+output workflow. Braid also produces ordinary source files that can be
+compiled or interpreted with the language's usual tools for
+conventional software development, as in traditional LP workflows.
 
 One crucial limitation of Braid because of its underlying rendering engine, Typst,
 is that it lacks good support for exporting HTML. Exporting HTML is still
 an experimental feature in Typst. It is not impossible to use, but often
-needs manual crafting of translating Typst construct to HTML, even for basic
-constructs such as `#grid` and `#place` in Typst. We need to wait for further
-improvements in Typst's HTML export capabilities in future releases of Typst.
+needs manual crafting of translating Typst constructs to HTML, even for
+basic constructs such as `#grid` and `#place` in Typst. We hope to see
+further HTML support in future releases of Typst.
 
 There are several areas of improvement in the current implementation of Braid,
 which is left for future work. We mention three of them here.
 
-First is updating the codly version, which Braid relies on for rendering
-code chunks. The current implementation of Braid, at the point of writing
-this paper, is based on codly version 1.3.0. We plan to migrate to
-a more recent major release of codly, version 2.0.0 or later. As we migrate,
-we will provide an option to opt out of codly for faster rendering when desired.
+First, there are still rooms for improvement in the overall speed of
+the Braid's workflow. We are considering two avenues for this improvement.
+One avenue is makeing codly optional for rendering code chunks when users
+do not need codly's advanced features. The benchmark results presented earlier
+strongly suggest that faster rendering is possible without codly. Along the way,
+we also plan to switch from codly version 1.3.0 to a more recent major release,
+version 2.0.0 or later. The other avenue is adopting a persistent server process
+for handling Typst queries (e.g., typst-py). We believe this would improve
+the overall speed even further. The current implementation of Braid does not
+yet fully exploit the advantage of incremental compilation when handling 
+external Typst queries. Each external query triggers the `typst eval` command,
+which introduces overhead for full recompilation (or, clean build) of
+the Typst document, even when the PDF rendering process is
+incrementally performed via `typst watch`.
 
 Second is providing visual indications for ongoing code execution, that is,
 between making changes to a code chunk and obtaining its new output.
@@ -1119,102 +1140,54 @@ while still enabling integration with more complex build systems when needed.
 
 = Braid setup <app-setup>
 
-This appendix provides detailed instructions for configuring Braid in a Typst document.
+This appendix provides preamble for configuring Braid in a Typst document.
+The code snippet below is the initial part of the document generated for the benchmark cases of Braid.
 
-#lorem(30)
+``````typ
+// from https://github.com/sublimehq/Packages/blob/master/Haskell/Haskell.sublime-syntax
+#set raw(syntaxes: "Haskell.sublime-syntax")
+// modified few lines from above with same highlighting (no actual syntax modification)
+#set raw(syntaxes: "ghci.sublime-syntax")
 
-= Makefile <app-makefile>
+#import "braid/lib.typ": setup // importing braid package from relative path
+// #import "@local/braid:0.1.0": setup // after localinstall.sh, this will work
 
-#codly2.new(raw(read("Makefile"), block: true, lang: "make"))
+#let braid = setup(config: (
+  files-db: json("files.json"), // generated by top-level Makefile
+  build-dir: "_build", // dir for source/output files
+  typfile-path: "../main.typ", // main.typ path from generated _build/Makefile
+  tag-stdioe-cmd: "../tag-stdioe.py", // command used by generated _build/Makefile
+))
 
+#let code(file: none, visible: true, output-render: none, body)
+  = (braid.code)(file: file, visible: visible, output-render: output-render, body)
 
-#pagebreak()
+#let read-raw(path, lang: none, block: true, preprocess: none)
+  = (braid.read-raw)(path, lang: lang, block: block, preprocess: preprocess)
 
+#let colorize-stdioe-output(content) = (braid.colorize-stdioe-output)(content)
 
-= Appendix Nothing Scrap <app-nothing-scrap>
+#(braid.init)()
 
+#set heading(numbering: "1.1")
 
-/*
-#code(file:"helloagain.py")[```python
-print("Hello, Python!")
-```]<rrrr>
+= Chapter 01: Nec Labore Sit
 
-#let result-from(lb) = {
-  let hits = query(selector(raw).within(lb))
-  if hits.len() == 0 {
-    [cannot find any elements labeled #repr(lb)]
-  } else {
-    // raw(repr(hits.last()), lang: "typc", block: true) // for debugging
-    hits.last().text
-  }
-}
+Nisi magna ante ut, mauris ante mattis orci tempor et culpa. Tempor laboris aliquip pretium pharetra sit odio exercitation. Neque orci sunt nisi deserunt et aute, morbi egestas lorem ultrices morbi ad neque culpa eu aute enim. Ut tempor sint incididunt nulla fames fugiat pharetra, consequat morbi consectetur vestibulum mollit. Rhoncus tellus sint eiusmod a in netus elit bibendum. Varius nostrud vel sed, consectetur felis aliquip posuere in eiusmod ac aliquip turpis.
 
-// result text content from above is #result-from(<rrrr>).len()
-#context {
-  let res = result-from(<rrrr>)
-  [The result text content from above is #raw(repr(res)) and its length is #res.len().]
-}
-
-
-#code[```prolog
-hello_world :- write('hello, Prolog'), nl.
-
-?- hello_world.
+#code[```python
+print("chapter 01 / cell 01 / line 1: writing summary (value=4554)")
+print("chapter 01 / cell 01 / line 2: checking invariants (value=5977)")
+print("chapter 01 / cell 01 / line 3: computing checksum (value=6065)")
+print("chapter 01 / cell 01 / line 4: aggregating results (value=3432)")
+print("chapter 01 / cell 01 / line 5: updating counters (value=4374)")
 ```]
 
+``````
 
-
-Braid is a literate programming (LP, afterwards) framework in Typst
-with the following features:
-#set enum(numbering: "(1)")
-+ transparent use of existing REPL or compilers for code execution,
-+ adaptable to different programming languages and environments,
-+ seamless integration within Typst with small preprocessing overhead.
-+ capability to "tangle" multiple code chunks into multiple source files, and
-+ capability to "weave" code chunks, text, and their execution results
-  into a coherent document.
-
-Feature (1) means that Braid does not aim to provide a framework
-(e.g., Jupyter) that could assist in developing REPLs
-(or, entry-point wrappers)
-for language systems without them.
-For those language systems already equipped with REPLs,
-Braid will run the code chunks as is and
-utilize their standard output and error streams exactly
-as they would normally appear in standard REPL sessions.
-Braid can also host language systems without REPLs, but with
-limited capabilities such as compiling individual modules
-and executing modules with proper entry points.
-
-Feature (2) is, in fact, a consequence of Feature (1). Braid can leverage 
-any programming language system installed in the given environment
-because Braid can utilize the redirected standard output and error streams
-from the language system's execution.
-
-Feature (3) is about fast document generation and graceful degrading
-when some code chunks fail or produce errors. 
-Because Braid implements the core LP capabilities, "tangle" and "weave",
-natively within Typst, there is minimal reliance on external tools.
-Some LP tools need several stages of conversion process, often involving
-external tools at certain stages (e.g., Pandoc is involved in Quarto),
-from the LP script to a fully typeset document.
-
-Tangling is handed by the Typst queries,
-with some help of simple JSON utilities, to organize and extract
-code chunks from Typst scripts into non-literate source files.
-Weaving is fully integrated within Typst because Typst is a fully-featured typesetting system.
-*/
-
-// Lightweight toolchain of minimal dependencies
-// Some early LP tools have 
-// org-babel
-// 
-// 
-// interactive computational notebooks.
-
-
-// Unlike thin-layered compatibility shim packages for Typst,
-// which handles "weave" natively but delegates "tangle" to
-// external processes, Braid can extract non-literate source files directly from Typst scripts via Typst queries.
-// 
-
+= Makefile <app-makefile>
+This is the top-level Makefile for building a Braid document. 
+#[
+  #show raw: set text(8.5pt)
+  #codly2.new(raw(read("Makefile"), block: true, lang: "make"))
+]
