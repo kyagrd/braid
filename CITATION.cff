@@ -1,0 +1,25 @@
+# This CITATION.cff file was generated for the paper release of Braid.
+# Validate with: cffconvert --validate
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "Braid: A Literate Programming Framework in Typst"
+abstract: >-
+  Braid is a literate programming framework for Typst. Code chunks are
+  written in plain Typst syntax, tangled into ordinary source files,
+  executed by conventional language tools and build systems, and their
+  results are placed right below the code in the typeset document.
+authors:
+  - family-names: Ahn
+    given-names: Ki Yung
+    affiliation: Hannam University
+    orcid: "https://orcid.org/0000-0002-7171-7979"
+version: 0.1.0
+date-released: "2027-01-01"
+license: MIT
+repository-code: "https://github.com/kyagrd/braid"
+keywords:
+  - literate programming
+  - Typst
+  - computational notebooks
+  - reproducible research
