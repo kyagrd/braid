@@ -14,7 +14,7 @@ authors:
     given-names: Ki Yung
     affiliation: Hannam University
     orcid: "https://orcid.org/0000-0002-7171-7979"
-version: 0.1.0
+version: 0.1.0-paper
 date-released: "2027-01-01"
 license: MIT
 repository-code: "https://github.com/kyagrd/braid"
