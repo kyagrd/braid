@@ -96,6 +96,7 @@
       authors: (
         (
           name: "Ahn, Ki Yung",
+          orcid: "0000-0002-7171-7979",
           affiliation: "Hannam University",
           corr: "kya@hnu.kr",
           id: "hnu",
@@ -121,6 +122,7 @@
   authors: (
     (
       name: "Ahn, Ki Yung",
+      orcid: "0000-0002-7171-7979",
       affiliation: "Hannam University",
       corr: "kya@hnu.kr",
       id: "hnu",
