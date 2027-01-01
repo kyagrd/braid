@@ -63,3 +63,25 @@ main = print "hello"
 
 The generated Makefile caches metadata for the selected `SRCS` in
 `$(SRCS_DATA)` (default `srcs-data.json`); `clean` removes it.
+
+## Query mode
+
+Query mode speeds up the metadata queries that Braid runs with
+`typst eval --input query=true` (or typst-py with `sys_inputs={"query": "true"}`).
+The flag is `braid.is-query`, which is `true` exactly when the input `query` is `"true"`.
+
+- `braid.prose`: wrap explanatory text in `#prose[...]`. In query mode it returns
+  no content; otherwise it renders the text normally. Keep code chunks outside `#prose`.
+- `braid.query-mode`: a show rule, applied with `#show: braid.query-mode`, that sets
+  the page width and height to `auto` in query mode so Typst does no page breaking.
+  It has no effect otherwise.
+
+In query mode, `#code` emits only its `<meta:code-snippet>` metadata. The rendered
+PDF and the tangled sources are unchanged.
+
+```typst
+#show: braid.query-mode
+#let prose = braid.prose
+```
+
+`is-query` and `prose` can also be imported directly from `lib.typ`.

@@ -1,7 +1,7 @@
 #import "@preview/codly:1.3.0": *
 #import "@preview/codly-languages:0.1.10": *
 
-#import "util.typ": sum, count-lines, get-extension, join-lines
+#import "util.typ": sum, count-lines, get-extension, join-lines, is-query
 
 #let build-render-api(state) = {
   let lang-infos = state.lang-infos
@@ -115,27 +115,35 @@
     }
   }
 
+  // `is-query` (query mode, `--input query=true` or typst-py sys_inputs) comes from util.typ.
+
   let code(file: none, visible: true, output-render: none, body) = {
     let rawcode = extract-rawcode(body)
 
     context {
       let code-file = resolve-code-file(file, rawcode)
-      let offset-info = resolve-offset(code-file, rawcode)
-      let nth0 = offset-info.nth0 // nth code snippet for this file (0-based)
-      let my-offset = offset-info.offset // line number offset for this snippet
-      let lang-info = lang-infos.at(rawcode.lang)
-      let orig-icon = resolve-orig-icon(rawcode.lang, code-languages, lang-aliases)
+      if is-query {
+        // In query mode, emit only the metadata needed for tangling and dirty
+        // checking; skip offset queries, codly/raw layout, and output rendering.
+        [#metadata((file: code-file, lang: rawcode.lang, code: rawcode.text)) <meta:code-snippet>]
+      } else {
+        let offset-info = resolve-offset(code-file, rawcode)
+        let nth0 = offset-info.nth0 // nth code snippet for this file (0-based)
+        let my-offset = offset-info.offset // line number offset for this snippet
+        let lang-info = lang-infos.at(rawcode.lang)
+        let orig-icon = resolve-orig-icon(rawcode.lang, code-languages, lang-aliases)
 
-      [
-        #codly(offset: my-offset)
-        #local(
-          ..codly-local,
-          languages: ((rawcode.lang): (name: stack(dir: ltr, spacing: 0.1em, orig-icon, [*#code-file*]), icon: none)),
-        )[ #rawcode ]
-        #metadata((file: code-file, lang: rawcode.lang, code: rawcode.text)) <meta:code-snippet>
-      ]
+        [
+          #codly(offset: my-offset)
+          #local(
+            ..codly-local,
+            languages: ((rawcode.lang): (name: stack(dir: ltr, spacing: 0.1em, orig-icon, [*#code-file*]), icon: none)),
+          )[ #rawcode ]
+          #metadata((file: code-file, lang: rawcode.lang, code: rawcode.text)) <meta:code-snippet>
+        ]
 
-      render-aux-output(rawcode, code-file, nth0, lang-info, output-render)
+        render-aux-output(rawcode, code-file, nth0, lang-info, output-render)
+      }
     }
   }
 

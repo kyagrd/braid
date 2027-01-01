@@ -44,7 +44,7 @@ SRCS_DATA_STALE_AGE = 3600
 rebuild-and-update:
 	@dirty_json=$$(mktemp); \
 	trap 'rm -f -- "$$dirty_json"' EXIT; \
-	typst eval '(dirty: query(<meta:dirty-file>), make: query(<meta:make-file>).map(it => it.value.code))' --in $(TYPFILE) > "$$dirty_json" || exit $$?; \
+	typst eval --input query=true '(dirty: query(<meta:dirty-file>), make: query(<meta:make-file>).map(it => it.value.code))' --in $(TYPFILE) > "$$dirty_json" || exit $$?; \
 	dirty_srcs=$$(jq -r '.dirty[].value.file' "$$dirty_json" | tr '\n' ' ' | sed 's/[[:space:]]*$$//'); \
 	if [ -n "$$dirty_srcs" ]; then \
 		regen=; \
@@ -183,4 +183,4 @@ watch:
 # ('make $(BUILD_DIR)/Makefile'); build-clean still creates it via its
 # order-only prerequisite if missing.
 $(BUILD_DIR)/Makefile:
-	mkdir -p $(BUILD_DIR) && typst eval 'query(<meta:make-file>).map(it=>it.value.code)' --in $(TYPFILE) | jq -r '.[]' > $@
+	mkdir -p $(BUILD_DIR) && typst eval --input query=true 'query(<meta:make-file>).map(it=>it.value.code)' --in $(TYPFILE) | jq -r '.[]' > $@

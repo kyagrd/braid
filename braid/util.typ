@@ -49,3 +49,13 @@
     }
   }).join(linebreak()))
 }
+
+// Query mode: enabled when the Makefile runs `typst eval --input query=true`
+// (or typst-py uses sys_inputs={"query": "true"}). In query mode, #code emits
+// only its metadata and `prose` returns no content, so metadata queries build
+// a smaller document.
+#let is-query = sys.inputs.at("query", default: "false") == "true"
+
+// Prose wrapper ("prose" as in literate programming): authors wrap explanatory
+// text in #prose[...]. It is skipped in query mode and rendered normally otherwise.
+#let prose(body) = if is-query { none } else { body }

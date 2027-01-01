@@ -59,7 +59,7 @@
   let make-src-rule-lines(srcs) = {
     let src-data-rule = (
       "$(SRCS_DATA): $(TYPFILE)",
-      "\ttypst eval 'query(<meta:code-file>).filter(it => it.value.file in \"$(SRCS)\".split(\" \"))' --in $(TYPFILE) > $@",
+      "\ttypst eval --input query=true 'query(<meta:code-file>).filter(it => it.value.file in \"$(SRCS)\".split(\" \"))' --in $(TYPFILE) > $@",
       "",
     )
     let src-file-rules = srcs.map(srcfile => (

@@ -2,7 +2,7 @@
 #import "render.typ": build-render-api
 #import "makefile.typ": build-makefile-api
 #import "filesdb.typ": build-files-db-api
-#import "util.typ": get-extension, join-lines, join-str, count-lines, snippet-break-str, colorize-stdioe-output
+#import "util.typ": get-extension, join-lines, join-str, count-lines, snippet-break-str, colorize-stdioe-output, is-query, prose
 
 #let setup(config: (:)) = {
   let cfg-state = build-config(config: config)
@@ -29,5 +29,16 @@
     count-lines: count-lines,
     snippet-break-str: snippet-break-str,
     colorize-stdioe-output: colorize-stdioe-output, // example output-render fn: colorizes I:/E:/O: tagged lines
+
+    // query mode (--input query=true): flag, prose wrapper, and page show rule
+    is-query: is-query,
+    prose: prose,
+    // show rule: in query mode, use a single auto-sized page so Typst does no page breaking
+    query-mode: doc => if is-query {
+      set page(width: auto, height: auto)
+      doc
+    } else {
+      doc
+    },
   )
 }

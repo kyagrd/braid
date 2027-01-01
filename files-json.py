@@ -7,8 +7,9 @@ byte-identical to that recipe (same schema, key order and jq formatting).
 
 Modes:
   one-shot (default)  Scan _build/ once and write files.json atomically
-                      (temporary file + os.replace). Pure standard library and
-                      platform-neutral.
+                      (temporary file + os.replace, retried on transient
+                      Windows sharing violations). Pure standard library
+                      and platform-neutral.
   --watch             Keep files.json up to date while running. The directory
                       is watched with a swappable backend:
                         inotify   Linux kernel notifications (ctypes, stdlib)
@@ -119,6 +120,31 @@ def dumps_jq(entries):
     return text + "\n"
 
 
+# On Windows, os.replace() fails with PermissionError (WinError 5 or 32) while
+# another process (e.g., 'typst watch') has the target file open. Such
+# conflicts are short-lived, so retry with a small backoff before giving up.
+REPLACE_RETRIES = 20
+REPLACE_RETRY_DELAY = 0.025
+REPLACE_RETRY_MAX_DELAY = 0.2
+
+
+def replace_with_retry(src, dst):
+    """os.replace() that retries on transient PermissionError on Windows."""
+    if os.name != "nt":
+        os.replace(src, dst)
+        return
+    delay = REPLACE_RETRY_DELAY
+    for attempt in range(REPLACE_RETRIES):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == REPLACE_RETRIES - 1:
+                raise
+            time.sleep(delay)
+            delay = min(delay * 2, REPLACE_RETRY_MAX_DELAY)
+
+
 def write_atomic(output, text):
     """Write text to a temporary file next to output and replace output."""
     directory = os.path.dirname(os.path.abspath(output))
@@ -133,7 +159,7 @@ def write_atomic(output, text):
             os.umask(umask)
             mode = 0o666 & ~umask
         os.chmod(tmp, mode)
-        os.replace(tmp, output)
+        replace_with_retry(tmp, output)
     except BaseException:
         try:
             os.unlink(tmp)
